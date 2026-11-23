@@ -40,8 +40,28 @@ No **Mapa**, clique em **Editar planta**: arraste os blocos (setores) para a pos
 ("CAIXAS 1 L"), corredores amarelos, áreas marcadas e ícones (caixas, extintor, MAX 3, porta, empilhadeira) e clique
 em **Salvar planta**. Medidas em posições: 1 = tamanho de um quadrado da grade.
 
-Para conhecer o sistema com o banco vazio, use **"Gerar dados de exemplo"** no Dashboard (cria 5 galpões,
-7 fertilizantes e recipientes distribuídos).
+### Planta padrão (Galpão 01)
+
+Na primeira vez que o backend se conecta a um banco **sem galpões**, ele cria automaticamente o **Galpão 01**
+desenhado igual ao quadro da fábrica, **vazio**:
+
+| Bloco | Nome                       | Linhas × colunas |
+|-------|----------------------------|------------------|
+| A     | Bloco superior             | 3 × 5            |
+| B     | Bloco lateral esquerdo     | 6 × 3            |
+| C     | Bloco inferior             | 4 × 5            |
+| D     | Estoque de matéria-prima   | 3 × 4            |
+| E     | Coluna da direita          | 3 × 2            |
+| F     | Envase / PCP               | 5 × 7            |
+
+Com etiquetas "CAIXAS 1 L", "CAIXAS 5 L", "ESTOQUE DE MATÉRIA PRIMA", "ENVASE / PCP", corredor amarelo,
+faixa amarela na borda direita, extintor e adesivos "MAX 3". O mapa vai sendo ocupado conforme as entradas
+são registradas. A definição fica em `backend/app/database/default_plant.py`.
+
+### Zerar o banco
+
+Para apagar tudo e voltar à planta padrão vazia: feche o backend, dê dois cliques em `resetar-banco.bat`
+(pede para digitar **APAGAR**) e inicie o backend de novo.
 
 ### Consistência garantida pelo backend
 
@@ -79,6 +99,7 @@ AmazonAgrosciences/
 │   ├── .env.example
 │   └── package.json
 ├── setup.bat              # instala tudo (Windows)
+├── resetar-banco.bat      # apaga todos os dados e volta à planta padrão vazia
 ├── iniciar-backend.bat
 └── iniciar-frontend.bat
 ```

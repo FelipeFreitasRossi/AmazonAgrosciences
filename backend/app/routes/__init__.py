@@ -13,7 +13,6 @@ api_router.include_router(warehouses.sectors_router)
 api_router.include_router(containers.router)
 api_router.include_router(catalog.container_types_router)
 api_router.include_router(catalog.movements_router)
-api_router.include_router(catalog.setup_router)
 
 # Próximos módulos:
 # api_router.include_router(auth.router)

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ setup_logging(settings.LOG_LEVEL)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    logging.getLogger("app").info("Iniciando %s v%s", settings.APP_NAME, settings.APP_VERSION)
     await connect_to_mongo()
     yield
     await close_mongo_connection()

@@ -189,11 +189,12 @@ export default function PlanEditorBar({
           <span className="badge badge-info">{TYPE_LABEL[annotation.type]}</span>
 
           {(annotation.type === 'label' || annotation.type === 'area') && (
-            <input
-              className={`input ${styles.textInput}`}
+            <textarea
+              className={`textarea ${styles.textInput}`}
               value={annotation.text ?? ''}
               maxLength={120}
-              placeholder="Texto"
+              rows={2}
+              placeholder="Texto (Enter quebra a linha)"
               onChange={(e) => update({ text: e.target.value })}
               aria-label="Texto"
             />

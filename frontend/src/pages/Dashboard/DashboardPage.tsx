@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -9,11 +8,11 @@ import {
   Droplets,
   Grid3x3,
   LayoutDashboard,
+  Map as MapIcon,
   Package,
   PackagePlus,
   Plus,
   RefreshCw,
-  Sparkles,
   Warehouse,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -21,10 +20,8 @@ import EmptyState from '@/components/ui/EmptyState.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import InfoTip from '@/components/ui/InfoTip.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
-import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
-import { ApiError } from '@/services/api.ts';
-import { dashboardService, setupService } from '@/services/inventoryService.ts';
+import { dashboardService } from '@/services/inventoryService.ts';
 import { MOVEMENT_META, formatDate, formatLiters, formatNumber, formatPercent, formatRelative } from '@/utils/format.ts';
 import styles from './DashboardPage.module.css';
 
@@ -65,22 +62,7 @@ function Kpi({ icon: Icon, label, value, detail, tone = 'brand', to, help }: Kpi
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const { data, error, loading, reload } = useFetch((signal) => dashboardService.get(signal), []);
-  const [seeding, setSeeding] = useState(false);
-
-  async function createDemo() {
-    setSeeding(true);
-    try {
-      const result = await setupService.createDemo();
-      toast.success('Dados de exemplo criados', `${result.warehouses} galpões, ${result.products} produtos e ${result.containers} recipientes.`);
-      reload();
-    } catch (err) {
-      toast.error('Não foi possível gerar os dados', err instanceof ApiError ? err.message : undefined);
-    } finally {
-      setSeeding(false);
-    }
-  }
 
   const actions = (
     <>
@@ -130,23 +112,23 @@ export default function DashboardPage() {
   if (!data) return null;
   const { totals } = data;
 
-  if (totals.warehouses === 0 && totals.products === 0) {
+  // Estoque ainda vazio: a planta já está montada, falta cadastrar produtos e registrar entradas
+  if (totals.containers === 0 && totals.products === 0) {
     return (
       <>
         <PageHeader eyebrow="Visão geral" icon={LayoutDashboard} title="Dashboard" description="Visão geral do estoque da Amazon Agrosciences." />
         <div className="card">
           <EmptyState
-            icon={Sparkles}
-            title="Vamos começar"
-            description="Cadastre seus galpões (com setores e posições) e os fertilizantes. Para conhecer o sistema antes, gere dados de exemplo com 5 galpões."
+            icon={Warehouse}
+            title="A planta do galpão está pronta, o estoque está vazio"
+            description="O Galpão 01 já está desenhado igual ao quadro da fábrica. Cadastre os fertilizantes e registre as entradas: cada recipiente aparece no mapa na posição escolhida."
             action={
               <>
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/galpoes')}>
-                  <Warehouse size={16} /> Cadastrar galpões
+                <button type="button" className="btn btn-primary" onClick={() => navigate('/produtos?novo=1')}>
+                  <Plus size={16} /> Cadastrar produto
                 </button>
-                <button type="button" className="btn btn-secondary" onClick={createDemo} disabled={seeding}>
-                  {seeding ? <span className="spinner" aria-hidden /> : <Sparkles size={16} />}
-                  Gerar dados de exemplo
+                <button type="button" className="btn btn-secondary" onClick={() => navigate('/mapa')}>
+                  <MapIcon size={16} /> Ver o mapa
                 </button>
               </>
             }

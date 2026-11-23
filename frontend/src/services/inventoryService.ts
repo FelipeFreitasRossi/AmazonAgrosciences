@@ -74,10 +74,3 @@ export const movementService = {
     signal?: AbortSignal,
   ) => api.get<MovementPage>(`/movements${query(params)}`, { signal }),
 };
-
-export const setupService = {
-  createDemo: () =>
-    api.post<{ warehouses: number; sectors: number; products: number; containers: number }>('/setup/demo', undefined, {
-      timeoutMs: 60_000,
-    }),
-};

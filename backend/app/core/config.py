@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import ClassVar
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,7 +18,8 @@ class Settings(BaseSettings):
 
     # Aplicação
     APP_NAME: str = "Amazon Agrosciences - Gestão de Estoque"
-    APP_VERSION: str = "0.6.0"
+    # Versão do código (não vem do .env, para refletir sempre o que está instalado)
+    APP_VERSION: ClassVar[str] = "0.7.2"
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
     LOG_LEVEL: str = "INFO"

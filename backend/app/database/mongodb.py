@@ -27,12 +27,14 @@ mongodb = MongoDB()
 
 async def initialize_database() -> None:
     """Cria índices e dados obrigatórios (executa uma vez por inicialização)."""
+    from app.database.default_plant import seed_default_plant
     from app.database.indexes import ensure_indexes, seed_container_types
 
     if mongodb.db is None or mongodb.initialized:
         return
     await ensure_indexes(mongodb.db)
     await seed_container_types(mongodb.db)
+    await seed_default_plant(mongodb.db)
     mongodb.initialized = True
     logger.info("Índices do MongoDB verificados.")
 

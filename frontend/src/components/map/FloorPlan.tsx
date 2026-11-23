@@ -57,6 +57,15 @@ export function buildLayout(map: WarehouseMap): PlanLayout {
 
 const snap = (value: number) => Math.max(0, Math.round(value * 4) / 4);
 
+/** Tamanho da fonte para o texto caber na etiqueta (respeita as quebras de linha digitadas). */
+function labelFontSize(a: Annotation): number {
+  const lines = (a.text || 'Texto').split('\n');
+  const longest = Math.max(...lines.map((line) => line.length), 1);
+  const byWidth = (a.w * CELL - 14) / (longest * 0.68);
+  const byHeight = (a.h * CELL - 6) / (lines.length * 1.2);
+  return Math.max(7, Math.min(15, byWidth, byHeight));
+}
+
 // ------------------------------------------------------------------ ímã do produto
 
 interface TokenProps {
@@ -105,8 +114,8 @@ function IconGlyph({ icon, size }: { icon: AnnotationIcon; size: number }) {
     case 'max3':
       return (
         <span className={styles.iconMax}>
-          <Layers size={size * 0.45} strokeWidth={2.2} aria-hidden />
-          <b>MAX 3</b>
+          <Layers size={size * 0.42} strokeWidth={2.2} aria-hidden />
+          <b style={{ fontSize: Math.max(4.5, size * 0.24) }}>MAX 3</b>
         </span>
       );
     case 'door':
@@ -277,11 +286,7 @@ export default function FloorPlan({
         onPointerDown={editing ? (e) => startDrag(e, a.id, 'annotation', { x: a.x, y: a.y }) : undefined}
         title={editing ? 'Arraste para mover' : (a.text ?? undefined)}
       >
-        {a.type === 'label' && (
-          <span className={styles.labelText} style={{ fontSize: a.h < 0.9 ? 10 : 14 }}>
-            {a.text || 'Texto'}
-          </span>
-        )}
+        {a.type === 'label' && <span className={styles.labelText} style={{ fontSize: labelFontSize(a) }}>{a.text || 'Texto'}</span>}
         {a.type === 'area' && a.text && <span className={styles.areaTitle}>{a.text}</span>}
         {a.type === 'icon' && <IconGlyph icon={a.icon ?? 'warning'} size={sizePx * 0.9} />}
       </div>

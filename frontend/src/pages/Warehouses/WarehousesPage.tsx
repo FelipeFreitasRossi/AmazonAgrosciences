@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Grid3x3, Map as MapIcon, Pencil, Plus, Sparkles, Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
+import { Grid3x3, Map as MapIcon, Pencil, Plus, Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import Modal from '@/components/ui/Modal.tsx';
@@ -9,7 +9,7 @@ import PageHeader from '@/components/ui/PageHeader.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { ApiError } from '@/services/api.ts';
-import { setupService, warehouseService } from '@/services/inventoryService.ts';
+import { warehouseService } from '@/services/inventoryService.ts';
 import type { Sector, Warehouse } from '@/types/inventory.ts';
 import { formatLiters, formatPercent } from '@/utils/format.ts';
 import styles from './WarehousesPage.module.css';
@@ -26,21 +26,6 @@ export default function WarehousesPage() {
   const toast = useToast();
   const { data, error, loading, reload } = useFetch((signal) => warehouseService.list(signal), []);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [seeding, setSeeding] = useState(false);
-
-  async function createDemo() {
-    setSeeding(true);
-    try {
-      const result = await setupService.createDemo();
-      toast.success('Dados de exemplo criados', `${result.warehouses} galpões e ${result.containers} recipientes.`);
-      reload();
-    } catch (err) {
-      toast.error('Não foi possível gerar os dados', err instanceof ApiError ? err.message : undefined);
-    } finally {
-      setSeeding(false);
-    }
-  }
-
   function done(message: string) {
     setDialog(null);
     toast.success(message);
@@ -92,10 +77,6 @@ export default function WarehousesPage() {
               <>
                 <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'warehouse', warehouse: null })}>
                   <Plus size={16} /> Cadastrar galpão
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={createDemo} disabled={seeding}>
-                  {seeding ? <span className="spinner" aria-hidden /> : <Sparkles size={16} />}
-                  Gerar dados de exemplo
                 </button>
               </>
             }

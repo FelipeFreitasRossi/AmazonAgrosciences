@@ -1,4 +1,4 @@
-"""Tipos de recipiente, movimentações, dashboard e dados de exemplo."""
+"""Tipos de recipiente, movimentações e dashboard."""
 
 from typing import Literal
 
@@ -12,13 +12,12 @@ from app.database import get_database
 from app.schemas.container_type import ContainerTypeCreate, ContainerTypeOut
 from app.schemas.dashboard import DashboardOut
 from app.schemas.movement import MovementPage
-from app.services import dashboard_service, demo_service, movement_service
+from app.services import dashboard_service, movement_service
 from app.services.utils import utcnow, with_id
 
 container_types_router = APIRouter(prefix="/container-types", tags=["Tipos de recipiente"])
 movements_router = APIRouter(prefix="/movements", tags=["Movimentações"])
 dashboard_router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
-setup_router = APIRouter(prefix="/setup", tags=["Configuração"])
 
 
 @container_types_router.get("", response_model=list[ContainerTypeOut])
@@ -55,8 +54,3 @@ async def list_movements(
 @dashboard_router.get("", response_model=DashboardOut)
 async def get_dashboard(db: AsyncDatabase = Depends(get_database)):
     return await dashboard_service.get_dashboard(db)
-
-
-@setup_router.post("/demo", summary="Gera dados de exemplo (somente com o banco vazio)")
-async def create_demo(db: AsyncDatabase = Depends(get_database)) -> dict:
-    return await demo_service.create_demo_data(db)

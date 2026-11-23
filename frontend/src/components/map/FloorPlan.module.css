@@ -280,6 +280,7 @@
 }
 
 .labelText {
+  white-space: pre;
   font-family: 'Rockwell', 'Roboto Slab', 'Courier New', Georgia, serif;
   font-weight: 800;
   line-height: 1.15;
@@ -352,8 +353,8 @@
 }
 
 .iconMax b {
-  font-size: 7px;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .iconGeneric {
