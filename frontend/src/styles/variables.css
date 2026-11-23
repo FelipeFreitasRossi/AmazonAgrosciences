@@ -48,6 +48,21 @@
   --skeleton-a: #e9eeeb;
   --skeleton-b: #f4f7f5;
 
+  /* Planta (quadro branco da fábrica) */
+  --plan-wall: #e3e8e5;
+  --board-bg: #fbfcfb;
+  --board-sheen: rgba(255, 255, 255, 0.75);
+  --board-frame: #c8cecb;
+  --board-frame-inner: #a9b1ad;
+  --board-line: #262a28;
+  --board-ink: #262a28;
+  --board-guide: rgba(38, 42, 40, 0.2);
+  --token-track: rgba(0, 0, 0, 0.13);
+  --paper-bg: #fffdf5;
+  --paper-edge: #d9d3c1;
+  --aisle-color: #f2c230;
+  --aisle-edge: #c99a12;
+
   /* Tipografia */
   --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
@@ -112,6 +127,20 @@
   --help-border: #1f3d2f;
   --skeleton-a: #19241f;
   --skeleton-b: #22302a;
+
+  --plan-wall: #0a100d;
+  --board-bg: #1a2420;
+  --board-sheen: rgba(255, 255, 255, 0.03);
+  --board-frame: #3b4642;
+  --board-frame-inner: #2a3330;
+  --board-line: #a9b8b1;
+  --board-ink: #c9d6cf;
+  --board-guide: rgba(169, 184, 177, 0.25);
+  --token-track: rgba(255, 255, 255, 0.15);
+  --paper-bg: #ece7d8;
+  --paper-edge: #bdb6a2;
+  --aisle-color: #d9ac2a;
+  --aisle-edge: #a37f14;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);

@@ -7,9 +7,34 @@ export interface Sector {
   name: string | null;
   rows: number;
   cols: number;
+  /** Posição na planta, em unidades de posição (null = ainda não posicionado). */
+  x: number | null;
+  y: number | null;
   positions_total: number;
   positions_used: number;
   created_at: string;
+}
+
+export type AnnotationType = 'label' | 'aisle' | 'area' | 'icon';
+export type AnnotationIcon = 'box' | 'fire' | 'max3' | 'door' | 'forklift' | 'warning';
+
+/** Elemento desenhado na planta (etiqueta, corredor, área ou ícone). */
+export interface Annotation {
+  id: string;
+  type: AnnotationType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string | null;
+  icon?: AnnotationIcon | null;
+}
+
+export interface LayoutInput {
+  plan_width: number;
+  plan_height: number;
+  sectors: { id: string; x: number; y: number }[];
+  annotations: Annotation[];
 }
 
 export interface Warehouse {
@@ -21,6 +46,9 @@ export interface Warehouse {
   positions_total: number;
   positions_used: number;
   total_volume_l: number;
+  plan_width: number;
+  plan_height: number;
+  annotations: Annotation[];
   created_at: string;
   updated_at: string;
 }

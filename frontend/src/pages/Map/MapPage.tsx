@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Map as MapIcon, MapPin, PackagePlus, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
+import { BookOpen, Map as MapIcon, MapPin, PackagePlus, PencilRuler, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
 import ContainerForm from '@/components/map/ContainerForm.tsx';
 import ContainerPanel from '@/components/map/ContainerPanel.tsx';
 import MapGuide from '@/components/map/MapGuide.tsx';
-import SectorGrid from '@/components/map/SectorGrid.tsx';
+import FloorPlan, { buildLayout } from '@/components/map/FloorPlan.tsx';
+import type { PlanLayout } from '@/components/map/FloorPlan.tsx';
+import PlanEditorBar from '@/components/map/PlanEditorBar.tsx';
 import type { LocationValue } from '@/components/map/LocationPicker.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import Modal from '@/components/ui/Modal.tsx';
-import PageHeader from '@/components/ui/PageHeader.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
+import { ApiError } from '@/services/api.ts';
 import { containerService, productService, warehouseService } from '@/services/inventoryService.ts';
 import type { Container, Product, WarehouseMap } from '@/types/inventory.ts';
 import { formatLiters, formatPercent } from '@/utils/format.ts';
@@ -29,6 +31,11 @@ export default function MapPage() {
   const [selected, setSelected] = useState<Container | null>(null);
   const [entry, setEntry] = useState<EntryState | null>(null);
   const [flash, setFlash] = useState<Set<string> | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<PlanLayout | null>(null);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [savingLayout, setSavingLayout] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const warehouseParam = params.get('galpao') ?? '';
 
@@ -133,23 +140,48 @@ export default function MapPage() {
     products.setData((list) => (list ? [...list, product].sort((a, b) => a.name.localeCompare(b.name)) : [product]));
   }
 
+  const layout = useMemo(() => (map.data ? buildLayout(map.data) : null), [map.data]);
+
+  function startEditing() {
+    if (!layout) return;
+    setDraft(JSON.parse(JSON.stringify(layout)) as PlanLayout);
+    setSelectedItem(null);
+    setEditing(true);
+  }
+
+  function stopEditing() {
+    setEditing(false);
+    setDraft(null);
+    setSelectedItem(null);
+  }
+
+  async function saveLayout() {
+    if (!draft || !warehouseId) return;
+    setSavingLayout(true);
+    try {
+      await warehouseService.saveLayout(warehouseId, {
+        plan_width: draft.plan_width,
+        plan_height: draft.plan_height,
+        sectors: Object.entries(draft.sectors).map(([id, pos]) => ({ id, x: pos.x, y: pos.y })),
+        annotations: draft.annotations,
+      });
+      toast.success('Planta salva', 'O mapa agora segue o novo desenho.');
+      stopEditing();
+      map.reload();
+    } catch (err) {
+      toast.error('Não foi possível salvar a planta', err instanceof ApiError ? err.message : undefined);
+    } finally {
+      setSavingLayout(false);
+    }
+  }
+
   const warehouse = map.data?.warehouse;
   const noWarehouses = warehouses.data && warehouses.data.length === 0;
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="Estoque"
-        icon={MapIcon}
-        title="Mapa do estoque"
-        description="Planta vista de cima de cada galpão. Cada quadrado é uma posição no chão: os coloridos têm um recipiente, os tracejados estão livres."
-        actions={
-          <button type="button" className="btn btn-primary" onClick={() => setEntry({})} disabled={Boolean(noWarehouses)}>
-            <PackagePlus size={17} /> Nova entrada
-          </button>
-        }
-      />
+  const occupancy = warehouse && warehouse.positions_total ? (warehouse.positions_used / warehouse.positions_total) * 100 : 0;
 
+  return (
+    <div className={styles.page}>
       {noWarehouses ? (
         <div className="card">
           <EmptyState
@@ -163,153 +195,177 @@ export default function MapPage() {
             }
           />
         </div>
+      ) : editing && draft && map.data ? (
+        <PlanEditorBar
+          draft={draft}
+          sectors={map.data.sectors}
+          selectedId={selectedItem}
+          saving={savingLayout}
+          onChange={setDraft}
+          onSelect={setSelectedItem}
+          onSave={saveLayout}
+          onCancel={stopEditing}
+        />
       ) : (
-        <>
-          <div className={styles.toolbar}>
+        <section className={`card ${styles.panel}`}>
+          {/* Linha 1: título, resumo do galpão e ações */}
+          <div className={styles.top}>
+            <div className={styles.intro}>
+              <h1 className={styles.title}>
+                <MapIcon size={19} aria-hidden /> Mapa do estoque
+              </h1>
+              <span className={styles.subtitle}>
+                {warehouse ? (
+                  <>
+                    <strong>{warehouse.name}</strong> · {warehouse.positions_used} de {warehouse.positions_total} posições ocupadas (
+                    {formatPercent(occupancy)}) · {formatLiters(warehouse.total_volume_l)} armazenados
+                  </>
+                ) : (
+                  'Carregando galpão...'
+                )}
+              </span>
+            </div>
+            <div className={styles.actions}>
+              <button type="button" className="btn btn-ghost" onClick={() => setGuideOpen(true)} title="Como ler a planta">
+                <BookOpen size={16} /> <span className={styles.hideSm}>Como ler</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={startEditing}
+                disabled={!layout || !map.data?.sectors.length}
+                title="Arrastar blocos, adicionar textos, corredores e ícones"
+              >
+                <PencilRuler size={16} /> Editar planta
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setEntry({})}>
+                <PackagePlus size={16} /> Nova entrada
+              </button>
+            </div>
+          </div>
+
+          {/* Linha 2: galpões e busca */}
+          <div className={styles.row}>
+            <span className={styles.rowTitle}>Galpão</span>
+            <div className={styles.chips} role="tablist" aria-label="Galpões">
+              {warehouses.data?.map((w) => {
+                const pct = w.positions_total ? (w.positions_used / w.positions_total) * 100 : 0;
+                const active = w.id === warehouseId;
+                const matches = resultsByWarehouse.find(([id]) => id === w.id)?.[1].count;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+                    onClick={() => selectWarehouse(w.id)}
+                    title={`${w.name} · ${formatPercent(pct)} ocupado`}
+                  >
+                    <span className={styles.chipCode}>{w.code}</span>
+                    <span className={styles.chipMeter} aria-hidden>
+                      <span style={{ width: `${pct}%` }} />
+                    </span>
+                    {matches !== undefined && <span className={styles.chipCount}>{matches}</span>}
+                  </button>
+                );
+              })}
+            </div>
             <div className={`input-group ${styles.search}`}>
-              <Search size={17} aria-hidden />
+              <Search size={16} aria-hidden />
               <input
                 className="input"
                 type="search"
-                placeholder="Onde está? Busque por produto, código do IBC, lote ou posição"
+                placeholder="Onde está? Produto, código do IBC, lote ou posição (G01-A-07)"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 aria-label="Buscar no estoque"
               />
               {searchText && (
                 <button type="button" className={`icon-btn ${styles.clear}`} onClick={() => setSearchText('')} aria-label="Limpar busca">
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               )}
             </div>
-            <p className={styles.searchHint}>
-              Digite o nome do fertilizante, o código do recipiente (ex.: <code>IBC-0012</code>), o lote ou a posição (ex.:{' '}
-              <code>G01-A-07</code>). A busca procura em todos os galpões.
-            </p>
           </div>
 
+          {/* Resultado da busca */}
           {debounced && results.data && (
-            <div className={styles.results}>
-              <MapPin size={16} aria-hidden />
+            <div className={styles.result}>
+              <MapPin size={15} aria-hidden />
               {results.data.length === 0 ? (
                 <span>Nenhum recipiente encontrado para “{debounced}”.</span>
               ) : (
-                <>
-                  <span>
-                    <strong>{results.data.length}</strong> recipiente(s) com “{debounced}”:
-                  </span>
-                  <div className={styles.resultChips}>
-                    {resultsByWarehouse.map(([id, group]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={`${styles.chip} ${id === warehouseId ? styles.chipActive : ''}`}
-                        onClick={() => selectWarehouse(id)}
-                      >
-                        {group.code} <b>{group.count}</b>
-                      </button>
-                    ))}
-                  </div>
-                </>
+                <span>
+                  <strong>{results.data.length}</strong> recipiente(s) com “{debounced}”
+                  {resultsByWarehouse.length > 1 ? ' em vários galpões. O número em cada galpão mostra quantos há nele.' : '.'}
+                </span>
               )}
             </div>
           )}
 
-          <div className={styles.tabs} role="tablist" aria-label="Galpões">
-            {warehouses.data?.map((w) => {
-              const pct = w.positions_total ? (w.positions_used / w.positions_total) * 100 : 0;
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={w.id === warehouseId}
-                  className={`${styles.tab} ${w.id === warehouseId ? styles.tabActive : ''}`}
-                  onClick={() => selectWarehouse(w.id)}
-                >
-                  <span className={styles.tabCode}>{w.code}</span>
-                  <span className={styles.tabMeta}>{formatPercent(pct)} ocupado</span>
-                  <span className={styles.tabBar}>
-                    <span style={{ width: `${pct}%` }} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <MapGuide />
-
-          {warehouse && (
-            <div className={styles.summary}>
-              <div>
-                <h2>{warehouse.name}</h2>
-                {warehouse.description && <p>{warehouse.description}</p>}
-              </div>
-              <dl>
-                <div>
-                  <dt>Posições</dt>
-                  <dd>
-                    {warehouse.positions_used}/{warehouse.positions_total}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Volume</dt>
-                  <dd>{formatLiters(warehouse.total_volume_l)}</dd>
-                </div>
-                <div>
-                  <dt>Setores</dt>
-                  <dd>{warehouse.sectors.length}</dd>
-                </div>
-              </dl>
-            </div>
-          )}
-
+          {/* Linha 3: legenda de cores */}
           {legend.length > 0 && (
-            <div className={styles.legend} aria-label="Legenda de cores dos produtos">
-              <span className={styles.legendTitle}>Cores dos produtos neste galpão:</span>
-              {legend.map((item) => (
-                <span key={item.code} className={styles.legendItem} title={item.name}>
-                  <span className="color-dot" style={{ background: item.color }} />
-                  <span className={styles.legendName}>{item.name}</span>
-                  <span className="muted">{formatLiters(item.volume)}</span>
-                </span>
-              ))}
+            <div className={`${styles.row} ${styles.legendRow}`}>
+              <span className={styles.rowTitle}>Produtos</span>
+              <div className={styles.legend} aria-label="Legenda de cores dos produtos">
+                {legend.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className={styles.legendItem}
+                    onClick={() => setSearchText(item.code)}
+                    title={`${item.name}: ${formatLiters(item.volume)} em ${item.count} recipiente(s). Clique para localizar.`}
+                  >
+                    <span className="color-dot" style={{ background: item.color }} />
+                    <span className={styles.legendName}>{item.name}</span>
+                    <span className={styles.legendValue}>{formatLiters(item.volume)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-
-          {map.error && <div className="alert alert-error">{map.error}</div>}
-          {map.loading && !map.data && <div className="skeleton" style={{ height: 320 }} />}
-
-          {map.data && map.data.sectors.length === 0 && (
-            <div className="card">
-              <EmptyState
-                icon={WarehouseIcon}
-                title="Este galpão ainda não tem setores"
-                description="Crie setores/áreas com o número de linhas e colunas de posições na tela de Galpões."
-                action={
-                  <Link className="btn btn-secondary" to="/galpoes">
-                    Configurar setores
-                  </Link>
-                }
-              />
-            </div>
-          )}
-
-          <div className={styles.sectors}>
-            {map.data?.sectors.map((sector) => (
-              <SectorGrid
-                key={sector.id}
-                sector={sector}
-                warehouseCode={map.data?.warehouse.code ?? ''}
-                highlighted={highlighted}
-                onSelect={setSelected}
-                onEmpty={(row, col) => setEntry({ location: { sectorId: sector.id, row, col } })}
-              />
-            ))}
-          </div>
-        </>
+        </section>
       )}
 
+      {map.error && <div className="alert alert-error">{map.error}</div>}
+      {!noWarehouses && map.loading && !map.data && <div className="skeleton" style={{ height: 480 }} />}
+
+      {map.data && map.data.sectors.length === 0 && (
+        <div className="card">
+          <EmptyState
+            icon={WarehouseIcon}
+            title="Este galpão ainda não tem setores"
+            description="Crie setores/áreas com o número de linhas e colunas de posições na tela de Galpões."
+            action={
+              <Link className="btn btn-secondary" to="/galpoes">
+                Configurar setores
+              </Link>
+            }
+          />
+        </div>
+      )}
+
+      {map.data && layout && map.data.sectors.length > 0 && (
+        <FloorPlan
+          map={map.data}
+          layout={editing && draft ? draft : layout}
+          highlighted={editing ? null : highlighted}
+          editing={editing}
+          selectedItem={selectedItem}
+          onSelectItem={setSelectedItem}
+          onMoveSector={(id, x, y) => setDraft((d) => (d ? { ...d, sectors: { ...d.sectors, [id]: { x, y } } } : d))}
+          onMoveAnnotation={(id, x, y) =>
+            setDraft((d) => (d ? { ...d, annotations: d.annotations.map((a) => (a.id === id ? { ...a, x, y } : a)) } : d))
+          }
+          onSelectContainer={setSelected}
+          onEmpty={(sectorId, row, col) => setEntry({ location: { sectorId, row, col } })}
+        />
+      )}
+
+      <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Como ler a planta" size="lg">
+        <MapGuide />
+      </Modal>
       <Modal
         open={entry !== null}
         onClose={() => setEntry(null)}
@@ -340,6 +396,6 @@ export default function MapPage() {
       >
         {selected && <ContainerPanel key={selected.id} container={selected} onChanged={handleChanged} />}
       </Modal>
-    </>
+    </div>
   );
 }

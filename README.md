@@ -18,7 +18,7 @@ com localização hierárquica: **Galpão → Setor/Área → Posição → Reci
 | Tela              | O que faz                                                                                       |
 |-------------------|--------------------------------------------------------------------------------------------------|
 | **Dashboard**     | Produtos, recipientes, volume total, ocupação, estoque baixo, validade próxima, últimas movimentações |
-| **Mapa do estoque** | Planta 2D de cada galpão. Cada setor é uma grade de posições; IBCs e barris aparecem com a cor do produto e o nível em litros. Busca "onde está?" destaca no mapa |
+| **Mapa do estoque** | Planta de cada galpão no estilo do quadro da fábrica: blocos de grade posicionados livremente, ímãs coloridos por produto (quadrado = IBC, redondo = barril), anel com o nível, etiquetas, corredor e ícones. Busca "onde está?" destaca no mapa. **Editar planta** permite arrastar tudo |
 | **Produtos**      | Cadastro de fertilizantes: código, nome, categoria, composição, densidade, pH, risco, armazenamento, estoque mínimo e cor no mapa |
 | **Movimentações** | Histórico de entradas, saídas, transferências e remoções, com responsável e horário |
 | **Galpões**       | Cadastro de galpões e setores (linhas × colunas de posições), sem precisar mexer no código |
@@ -33,6 +33,12 @@ com localização hierárquica: **Galpão → Setor/Área → Posição → Reci
 
 O código de posição segue o padrão **`GALPÃO-SETOR-POSIÇÃO`**, ex.: `G01-A-07` = Galpão 01, Setor A, Posição 07
 (numeradas da esquerda para a direita, linha a linha).
+
+### Montando a planta igual ao galpão
+
+No **Mapa**, clique em **Editar planta**: arraste os blocos (setores) para a posição real, adicione etiquetas de texto
+("CAIXAS 1 L"), corredores amarelos, áreas marcadas e ícones (caixas, extintor, MAX 3, porta, empilhadeira) e clique
+em **Salvar planta**. Medidas em posições: 1 = tamanho de um quadrado da grade.
 
 Para conhecer o sistema com o banco vazio, use **"Gerar dados de exemplo"** no Dashboard (cria 5 galpões,
 7 fertilizantes e recipientes distribuídos).

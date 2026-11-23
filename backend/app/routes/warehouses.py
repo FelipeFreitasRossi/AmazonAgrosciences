@@ -3,7 +3,14 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from app.database import get_database
 from app.schemas.map import WarehouseMap
-from app.schemas.warehouse import SectorCreate, SectorUpdate, WarehouseCreate, WarehouseOut, WarehouseUpdate
+from app.schemas.warehouse import (
+    LayoutUpdate,
+    SectorCreate,
+    SectorUpdate,
+    WarehouseCreate,
+    WarehouseOut,
+    WarehouseUpdate,
+)
 from app.services import warehouse_service
 
 router = APIRouter(prefix="/warehouses", tags=["Galpões"])
@@ -38,6 +45,11 @@ async def delete_warehouse(warehouse_id: str, db: AsyncDatabase = Depends(get_da
 @router.get("/{warehouse_id}/map", response_model=WarehouseMap, summary="Mapa 2D: setores e recipientes")
 async def get_map(warehouse_id: str, db: AsyncDatabase = Depends(get_database)):
     return await warehouse_service.get_map(db, warehouse_id)
+
+
+@router.put("/{warehouse_id}/layout", response_model=WarehouseOut, summary="Salva a planta do galpão")
+async def update_layout(warehouse_id: str, data: LayoutUpdate, db: AsyncDatabase = Depends(get_database)):
+    return await warehouse_service.update_layout(db, warehouse_id, data)
 
 
 @router.post("/{warehouse_id}/sectors", response_model=WarehouseOut, status_code=status.HTTP_201_CREATED)

@@ -6,9 +6,9 @@ from bson import ObjectId
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.database import collections as col
-from app.schemas.warehouse import SectorCreate, SectorUpdate, WarehouseCreate, WarehouseUpdate
+from app.schemas.warehouse import LayoutUpdate, SectorCreate, SectorUpdate, WarehouseCreate, WarehouseUpdate
 from app.services import container_service
 from app.services.utils import oid, utcnow, with_id
 
@@ -108,11 +108,56 @@ async def create_sector(db: AsyncDatabase, warehouse_id: str, data: SectorCreate
     wid = oid(warehouse_id, "Galpão")
     if not await db[col.WAREHOUSES].find_one({"_id": wid}):
         raise NotFoundError("Galpão não encontrado.")
+    doc = data.model_dump()
+    if doc["x"] is None or doc["y"] is None:
+        doc["x"], doc["y"] = await _next_free_spot(db, wid)
     now = utcnow()
     try:
-        await db[col.SECTORS].insert_one({**data.model_dump(), "warehouse_id": wid, "created_at": now, "updated_at": now})
+        await db[col.SECTORS].insert_one({**doc, "warehouse_id": wid, "created_at": now, "updated_at": now})
     except DuplicateKeyError as exc:
         raise ConflictError(f"O setor {data.code} já existe neste galpão.") from exc
+    return await get_warehouse(db, wid)
+
+
+async def _next_free_spot(db: AsyncDatabase, warehouse_id: ObjectId) -> tuple[float, float]:
+    """Coloca um setor novo abaixo dos que já estão posicionados na planta."""
+    placed = await db[col.SECTORS].find({"warehouse_id": warehouse_id, "y": {"$ne": None}}).to_list()
+    if not placed:
+        return 1.0, 1.5
+    bottom = max(s["y"] + s["rows"] for s in placed)
+    return 1.0, bottom + 1.5
+
+
+async def update_layout(db: AsyncDatabase, warehouse_id: str, data: LayoutUpdate) -> dict:
+    """Salva a planta: posição de cada setor, tamanho do quadro e elementos desenhados."""
+    wid = oid(warehouse_id, "Galpão")
+    if not await db[col.WAREHOUSES].find_one({"_id": wid}):
+        raise NotFoundError("Galpão não encontrado.")
+
+    ids = [a.id for a in data.annotations]
+    if len(ids) != len(set(ids)):
+        raise BadRequestError("Há elementos da planta com identificador repetido.")
+
+    now = utcnow()
+    for position in data.sectors:
+        result = await db[col.SECTORS].update_one(
+            {"_id": oid(position.id, "Setor"), "warehouse_id": wid},
+            {"$set": {"x": round(position.x, 2), "y": round(position.y, 2), "updated_at": now}},
+        )
+        if result.matched_count == 0:
+            raise BadRequestError("Um dos setores não pertence a este galpão.")
+
+    await db[col.WAREHOUSES].update_one(
+        {"_id": wid},
+        {
+            "$set": {
+                "plan_width": data.plan_width,
+                "plan_height": data.plan_height,
+                "annotations": [a.model_dump() for a in data.annotations],
+                "updated_at": now,
+            }
+        },
+    )
     return await get_warehouse(db, wid)
 
 

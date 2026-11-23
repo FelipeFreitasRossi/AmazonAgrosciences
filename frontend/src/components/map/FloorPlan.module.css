@@ -1,0 +1,401 @@
+/* Planta do galpão no estilo do quadro branco da fábrica */
+
+.wrap {
+  position: relative;
+}
+
+/* ---------- Barra acima da planta (zoom) ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.toolbarHint {
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.control:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.control:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.zoomValue {
+  min-width: 42px;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Área visível (rola em X e Y) ---------- */
+.viewport {
+  max-height: 78vh;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--plan-wall);
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+
+.panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.viewportEditing {
+  cursor: default;
+}
+
+.sizer {
+  position: relative;
+  margin: 0 auto;
+}
+
+/* ---------- Quadro ---------- */
+.board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: content-box;
+  transform-origin: top left;
+  border-style: solid;
+  border-color: var(--board-frame);
+  border-radius: 6px;
+  background:
+    linear-gradient(115deg, transparent 40%, var(--board-sheen) 52%, transparent 64%),
+    var(--board-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--board-frame-inner),
+    0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+/* Pontos de referência para alinhar no modo edição */
+.boardEditing {
+  background-image: radial-gradient(circle, var(--board-guide) 1.2px, transparent 1.3px);
+  background-size: 40px 40px;
+  background-position: -20px -20px;
+}
+
+/* ---------- Setor (bloco de grade) ---------- */
+.sector {
+  position: absolute;
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+  padding: 2px;
+  background: var(--board-line);
+}
+
+.sectorTag {
+  position: absolute;
+  top: -20px;
+  left: -2px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--board-bg);
+  background: var(--board-ink);
+  pointer-events: none;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--board-bg);
+  cursor: pointer;
+  transition: opacity var(--transition-base), background var(--transition-fast);
+}
+
+.empty:hover {
+  background: color-mix(in srgb, var(--color-brand-500) 14%, var(--board-bg));
+}
+
+.plus {
+  color: var(--color-brand-600);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.empty:hover .plus,
+.empty:focus-visible .plus {
+  opacity: 1;
+}
+
+/* Busca ativa: apaga só os ímãs que não correspondem (o quadro continua legível) */
+.dim > * {
+  opacity: 0.2;
+  filter: grayscale(0.6);
+}
+
+.match {
+  z-index: 2;
+  animation: locate 1.3s ease-in-out 4;
+}
+
+.match .token {
+  box-shadow:
+    0 0 0 3px var(--board-bg),
+    0 0 0 6px var(--color-info-600);
+}
+
+@keyframes locate {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* ---------- Ímã do produto ---------- */
+.token {
+  position: relative;
+  display: block;
+  width: 84%;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 50%;
+  /* Anel externo = nível do recipiente */
+  background: conic-gradient(
+    color-mix(in srgb, var(--product) 65%, #0d1a14) calc(var(--fill) * 1%),
+    var(--token-track) 0
+  );
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+  transition: transform var(--transition-fast);
+}
+
+.square {
+  border-radius: 24%;
+}
+
+.cell:hover .token {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: inherit;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--product) 55%, #fff), var(--product) 62%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Etiqueta impressa colada no ímã, como no quadro */
+.sticker {
+  max-width: 96%;
+  padding: 0.5px 2.5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.93);
+  color: #17201b;
+  font-family: var(--font-sans);
+  font-size: 6.8px;
+  font-size: 16cqi;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: rotate(-10deg);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.2);
+}
+
+.flag {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-warning-600);
+  box-shadow: 0 0 0 1.5px var(--board-bg);
+}
+
+.flagDanger {
+  background: var(--color-danger-600);
+}
+
+/* ---------- Elementos desenhados ---------- */
+.annotation {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* Etiqueta de papel colada no quadro */
+.ann_label {
+  padding: 2px 6px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 2px;
+  background: var(--paper-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.labelText {
+  font-family: 'Rockwell', 'Roboto Slab', 'Courier New', Georgia, serif;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.4px;
+  text-align: center;
+  text-transform: uppercase;
+  color: #1d1f1e;
+}
+
+/* Corredor: faixas amarelas como no chão do galpão */
+.ann_aisle {
+  border-left: 1.5px solid var(--aisle-edge);
+  border-right: 1.5px solid var(--aisle-edge);
+  background: repeating-linear-gradient(180deg, var(--aisle-color) 0 7px, transparent 7px 14px);
+  opacity: 0.95;
+}
+
+.ann_aisle.horizontal {
+  border: 0;
+  border-top: 1.5px solid var(--aisle-edge);
+  border-bottom: 1.5px solid var(--aisle-edge);
+  background: repeating-linear-gradient(90deg, var(--aisle-color) 0 7px, transparent 7px 14px);
+}
+
+/* Área marcada (zona) */
+.ann_area {
+  place-items: start;
+  border: 2px dashed var(--board-line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--board-line) 5%, transparent);
+}
+
+.areaTitle {
+  margin: 4px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--board-ink);
+}
+
+.iconBox {
+  color: #a8773d;
+  fill: #e7c08a;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+.iconFire {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid #c62828;
+  border-radius: 3px;
+  background: #fff;
+  color: #c62828;
+}
+
+.iconMax {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid #1d1f1e;
+  border-radius: 2px;
+  background: #fff;
+  color: #1d1f1e;
+}
+
+.iconMax b {
+  font-size: 7px;
+  line-height: 1;
+}
+
+.iconGeneric {
+  color: var(--board-ink);
+}
+
+.iconWarning {
+  color: #d39a12;
+  fill: #ffe08a;
+}
+
+/* ---------- Modo edição ---------- */
+.editable {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--color-info-600) 60%, transparent);
+  outline-offset: 3px;
+}
+
+.editable .cell {
+  cursor: move;
+}
+
+.selected {
+  z-index: 3;
+  outline: 2.5px solid var(--color-info-600);
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .viewport {
+    max-height: 68vh;
+    border-radius: var(--radius-md);
+  }
+
+  .toolbarHint {
+    font-size: 11.5px;
+  }
+
+  .control {
+    width: 38px;
+    height: 38px;
+  }
+}

@@ -3,6 +3,7 @@ import type {
   Container,
   ContainerInput,
   ContainerType,
+  LayoutInput,
   Dashboard,
   MovementPage,
   MovementType,
@@ -43,6 +44,7 @@ export const warehouseService = {
   create: (data: WarehouseInput) => api.post<Warehouse>('/warehouses', data),
   update: (id: string, data: Partial<WarehouseInput>) => api.patch<Warehouse>(`/warehouses/${id}`, data),
   remove: (id: string) => api.delete<void>(`/warehouses/${id}`),
+  saveLayout: (id: string, data: LayoutInput) => api.put<Warehouse>(`/warehouses/${id}/layout`, data),
   createSector: (warehouseId: string, data: SectorInput) =>
     api.post<Warehouse>(`/warehouses/${warehouseId}/sectors`, data),
   updateSector: (sectorId: string, data: Partial<SectorInput>) => api.patch<Warehouse>(`/sectors/${sectorId}`, data),

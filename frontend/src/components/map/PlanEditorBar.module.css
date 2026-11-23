@@ -1,0 +1,128 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-color: color-mix(in srgb, var(--color-info-600) 45%, var(--color-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-info-600) 12%, transparent);
+  animation: fade-up 200ms ease both;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.intro strong {
+  font-size: 15px;
+  color: var(--color-info-600);
+}
+
+.intro span {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.rowTitle {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.addButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.boardSize {
+  margin-left: auto;
+}
+
+.boardSize label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.boardSize :global(.input),
+.size :global(.input) {
+  width: 64px;
+  min-height: 32px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.textInput {
+  flex: 1 1 200px;
+  max-width: 320px;
+  min-height: 34px;
+}
+
+.size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+}
+
+.tip {
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+}
+
+@media (max-width: 720px) {
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions :global(.btn) {
+    flex: 1;
+    height: 44px;
+  }
+
+  .boardSize {
+    margin-left: 0;
+  }
+
+  .textInput {
+    max-width: none;
+  }
+}

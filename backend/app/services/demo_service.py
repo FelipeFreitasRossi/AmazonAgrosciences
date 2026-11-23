@@ -9,7 +9,7 @@ from app.core.exceptions import ConflictError
 from app.database import collections as col
 from app.schemas.container import ContainerCreate
 from app.schemas.product import ProductCreate
-from app.schemas.warehouse import SectorCreate, WarehouseCreate
+from app.schemas.warehouse import Annotation, LayoutUpdate, SectorCreate, WarehouseCreate
 from app.services import container_service, product_service, warehouse_service
 from app.services.utils import utcnow
 
@@ -21,6 +21,30 @@ DEMO_PRODUCTS = [
     ("ORG-002", "Fertilizante Orgânico Fluido", "Orgânico", "Carbono orgânico total 8%", 1.15, 2000),
     ("POT-030", "Potássio Foliar 30", "Foliar", "K₂O 30%", 1.45, 2500),
     ("ADJ-001", "Adjuvante Espalhante Adesivo", "Adjuvante", "Óleo vegetal 72%", 0.93, 600),
+]
+
+# Galpão 01 desenhado como o quadro real da planta (foto do galpão):
+# (código, nome, linhas, colunas, x, y) em unidades de posição
+G01_SECTORS = [
+    ("A", "Bloco superior", 3, 7, 6.5, 1.5),
+    ("B", "Bloco lateral", 6, 3, 0.8, 7.5),
+    ("C", "Bloco inferior", 4, 6, 7.0, 16.0),
+    ("D", "Matéria-prima", 3, 4, 20.5, 1.5),
+    ("E", "Coluna direita", 4, 2, 29.0, 1.5),
+    ("F", "Envase", 5, 7, 21.5, 13.0),
+]
+
+G01_ANNOTATIONS = [
+    Annotation(id="caixas-1l-icone", type="icon", icon="box", x=1.6, y=2.6, w=2.2, h=1.6),
+    Annotation(id="caixas-1l", type="label", text="Caixas 1 L", x=0.6, y=4.5, w=5, h=1.1),
+    Annotation(id="caixas-5l", type="label", text="Caixas 5 L", x=1.0, y=18.2, w=5, h=1.1),
+    Annotation(id="caixas-5l-icone", type="icon", icon="box", x=3.0, y=19.6, w=2.2, h=1.6),
+    Annotation(id="materia-prima", type="label", text="Estoque de matéria-prima", x=15.4, y=1.4, w=4.6, h=1.9),
+    Annotation(id="corredor", type="aisle", x=16.9, y=5.5, w=1.0, h=11.2),
+    Annotation(id="envase", type="label", text="Envase / PCP", x=15.6, y=17.4, w=4.4, h=1.0),
+    Annotation(id="extintor", type="icon", icon="fire", x=25.4, y=4.2, w=1.0, h=1.2),
+    Annotation(id="max3-c", type="icon", icon="max3", x=13.4, y=18.6, w=1.2, h=1.2),
+    Annotation(id="max3-f", type="icon", icon="max3", x=28.8, y=15.4, w=1.2, h=1.2),
 ]
 
 
@@ -44,15 +68,28 @@ async def create_demo_data(db: AsyncDatabase) -> dict:
         )
 
     sectors = []
+    fill_rate: dict = {}
     for number in range(1, 6):
         warehouse = await warehouse_service.create_warehouse(
             db, WarehouseCreate(code=f"G{number:02d}", name=f"Galpão {number:02d}")
         )
-        sector_codes = ["A", "B", "C"] if number == 1 else ["A", "B"]
-        for sector_code in sector_codes:
-            warehouse = await warehouse_service.create_sector(
-                db, warehouse["id"], SectorCreate(code=sector_code, name=f"Área {sector_code}", rows=4, cols=8)
+        if number == 1:
+            for code, name, rows, cols, x, y in G01_SECTORS:
+                warehouse = await warehouse_service.create_sector(
+                    db, warehouse["id"], SectorCreate(code=code, name=name, rows=rows, cols=cols, x=x, y=y)
+                )
+            await warehouse_service.update_layout(
+                db,
+                str(warehouse["id"]),
+                LayoutUpdate(plan_width=34, plan_height=22, annotations=G01_ANNOTATIONS),
             )
+        else:
+            for code in ("A", "B"):
+                warehouse = await warehouse_service.create_sector(
+                    db, warehouse["id"], SectorCreate(code=code, name=f"Área {code}", rows=4, cols=8)
+                )
+        for sector in warehouse["sectors"]:
+            fill_rate[sector["id"]] = 0.3 if number == 1 else 0.45
         sectors.extend(warehouse["sectors"])
 
     today = utcnow().date()
@@ -60,7 +97,7 @@ async def create_demo_data(db: AsyncDatabase) -> dict:
     for sector in sectors:
         for row in range(1, sector["rows"] + 1):
             for column in range(1, sector["cols"] + 1):
-                if rng.random() > 0.55:
+                if rng.random() > fill_rate[sector["id"]]:
                     continue
                 ctype = types["IBC"] if rng.random() < 0.7 else types["BAR"]
                 capacity = ctype["capacity_l"]
