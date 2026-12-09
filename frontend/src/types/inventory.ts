@@ -53,10 +53,15 @@ export interface Warehouse {
   updated_at: string;
 }
 
+export type PlanTemplate = 'blank' | 'factory' | 'copy';
+
 export interface WarehouseInput {
   code: string;
   name: string;
   description?: string | null;
+  /** Só na criação: como começar a planta. */
+  template?: PlanTemplate;
+  copy_from_id?: string | null;
 }
 
 export interface SectorInput {
@@ -64,6 +69,9 @@ export interface SectorInput {
   name?: string | null;
   rows: number;
   cols: number;
+  /** Posição na planta (vazio = automático). */
+  x?: number;
+  y?: number;
 }
 
 export interface ContainerType {

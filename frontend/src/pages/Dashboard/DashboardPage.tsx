@@ -8,7 +8,6 @@ import {
   Droplets,
   Grid3x3,
   LayoutDashboard,
-  Map as MapIcon,
   Package,
   PackagePlus,
   Plus,
@@ -16,6 +15,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import CountUp from '@/components/effects/CountUp.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import InfoTip from '@/components/ui/InfoTip.tsx';
@@ -23,12 +23,13 @@ import PageHeader from '@/components/ui/PageHeader.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { dashboardService } from '@/services/inventoryService.ts';
 import { MOVEMENT_META, formatDate, formatLiters, formatNumber, formatPercent, formatRelative } from '@/utils/format.ts';
+import GettingStarted from './GettingStarted.tsx';
 import styles from './DashboardPage.module.css';
 
 interface KpiProps {
   icon: LucideIcon;
   label: string;
-  value: string;
+  value: ReactNode;
   detail?: ReactNode;
   tone?: 'brand' | 'warning' | 'info' | 'danger';
   to?: string;
@@ -117,23 +118,7 @@ export default function DashboardPage() {
     return (
       <>
         <PageHeader eyebrow="Visão geral" icon={LayoutDashboard} title="Dashboard" description="Visão geral do estoque da Amazon Agrosciences." />
-        <div className="card">
-          <EmptyState
-            icon={Warehouse}
-            title="A planta do galpão está pronta, o estoque está vazio"
-            description="O Galpão 01 já está desenhado igual ao quadro da fábrica. Cadastre os fertilizantes e registre as entradas: cada recipiente aparece no mapa na posição escolhida."
-            action={
-              <>
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/produtos?novo=1')}>
-                  <Plus size={16} /> Cadastrar produto
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={() => navigate('/mapa')}>
-                  <MapIcon size={16} /> Ver o mapa
-                </button>
-              </>
-            }
-          />
-        </div>
+        <GettingStarted products={totals.products} containers={totals.containers} hasOperations={false} onNavigate={navigate} prominent />
       </>
     );
   }
@@ -141,6 +126,7 @@ export default function DashboardPage() {
   const capacityPct = totals.total_capacity_l ? (totals.total_volume_l / totals.total_capacity_l) * 100 : 0;
   const maxVolume = Math.max(1, ...data.volume_by_product.map((p) => p.volume_l));
   const alerts = totals.low_stock_count + totals.expiring_count;
+  const hasOperations = data.recent_movements.some((m) => m.type !== 'entrada');
 
   return (
     <>
@@ -150,6 +136,13 @@ export default function DashboardPage() {
         title="Dashboard"
         description={`Resumo de todo o estoque, atualizado ${formatRelative(data.generated_at)}. Clique em um card ou barra para ver os detalhes.`}
         actions={actions}
+      />
+
+      <GettingStarted
+        products={totals.products}
+        containers={totals.containers}
+        hasOperations={hasOperations}
+        onNavigate={navigate}
       />
 
       <HelpPanel
@@ -162,11 +155,16 @@ export default function DashboardPage() {
         ]}
       />
 
+      <div className={styles.sectionTitle} data-reveal-item>
+        <h2>Resumo do estoque</h2>
+        <p>Números gerais de todos os galpões. Clique num card para ver os detalhes.</p>
+      </div>
+
       <div className={styles.kpis}>
         <Kpi
           icon={Package}
           label="Produtos cadastrados"
-          value={formatNumber(totals.products)}
+          value={<CountUp value={totals.products} format={formatNumber} />}
           detail="Fertilizantes ativos"
           to="/produtos"
           help="Quantos fertilizantes diferentes estão cadastrados (sem contar os arquivados). Um produto pode estar em vários recipientes."
@@ -174,7 +172,7 @@ export default function DashboardPage() {
         <Kpi
           icon={Boxes}
           label="Recipientes armazenados"
-          value={formatNumber(totals.containers)}
+          value={<CountUp value={totals.containers} format={formatNumber} />}
           detail="IBCs, barris e bombonas"
           to="/mapa"
           help="Quantos IBCs, barris e bombonas estão hoje dentro dos galpões, ocupando uma posição."
@@ -182,7 +180,7 @@ export default function DashboardPage() {
         <Kpi
           icon={Droplets}
           label="Volume em estoque"
-          value={formatLiters(totals.total_volume_l)}
+          value={<CountUp value={totals.total_volume_l} format={formatLiters} duration={1200} />}
           detail={`${formatPercent(capacityPct)} da capacidade dos recipientes`}
           tone="info"
           help="Soma dos litros de todos os recipientes. A porcentagem compara esse total com quanto caberia se todos estivessem cheios."
@@ -190,7 +188,7 @@ export default function DashboardPage() {
         <Kpi
           icon={Warehouse}
           label="Galpões"
-          value={formatNumber(totals.warehouses)}
+          value={<CountUp value={totals.warehouses} format={formatNumber} />}
           detail={`${totals.sectors} setores`}
           to="/galpoes"
           help="Galpões cadastrados e quantos setores (áreas com grade de posições) existem no total."
@@ -198,7 +196,7 @@ export default function DashboardPage() {
         <Kpi
           icon={Grid3x3}
           label="Ocupação das posições"
-          value={formatPercent(totals.occupancy_pct)}
+          value={<CountUp value={totals.occupancy_pct} format={formatPercent} />}
           detail={`${totals.positions_used} de ${totals.positions_total} posições`}
           to="/mapa"
           help="Porcentagem das posições dos galpões que têm um recipiente. Quanto mais perto de 100%, menos vagas livres."
@@ -206,11 +204,16 @@ export default function DashboardPage() {
         <Kpi
           icon={AlertTriangle}
           label="Alertas"
-          value={formatNumber(alerts)}
+          value={<CountUp value={alerts} format={formatNumber} />}
           detail={`${totals.low_stock_count} estoque baixo · ${totals.expiring_count} validade`}
           tone={alerts ? 'warning' : 'brand'}
           help="Produtos abaixo do estoque mínimo somados aos recipientes que vencem em até 60 dias (ou já vencidos). Veja os detalhes nos painéis abaixo."
         />
+      </div>
+
+      <div className={styles.sectionTitle} data-reveal-item>
+        <h2>Galpões, produtos e alertas</h2>
+        <p>Onde está o estoque, o que mais tem e o que precisa de atenção.</p>
       </div>
 
       <div className={styles.grid}>
@@ -239,6 +242,7 @@ export default function DashboardPage() {
                   <div className={styles.barTrack}>
                     <span
                       className={styles.barFill}
+                      data-grow
                       style={{ width: `${pct}%`, background: pct > 90 ? 'var(--color-warning-600)' : undefined }}
                     />
                   </div>
@@ -314,7 +318,7 @@ export default function DashboardPage() {
                   <span className="mono">{p.code}</span>
                 </span>
                 <div className={styles.barTrack}>
-                  <span className={styles.barFill} style={{ width: `${(p.volume_l / maxVolume) * 100}%`, background: p.color }} />
+                  <span data-grow className={styles.barFill} style={{ width: `${(p.volume_l / maxVolume) * 100}%`, background: p.color }} />
                 </div>
                 <span className={styles.barValue}>
                   <strong>{formatLiters(p.volume_l)}</strong>

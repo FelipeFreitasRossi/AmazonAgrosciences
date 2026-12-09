@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { BookOpen, Map as MapIcon, MapPin, PackagePlus, PencilRuler, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
+import { useSearchParams } from 'react-router';
+import { BookOpen, Map as MapIcon, MapPin, PackagePlus, PencilRuler, Plus, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
 import ContainerForm from '@/components/map/ContainerForm.tsx';
 import ContainerPanel from '@/components/map/ContainerPanel.tsx';
 import MapGuide from '@/components/map/MapGuide.tsx';
@@ -9,12 +9,13 @@ import type { PlanLayout } from '@/components/map/FloorPlan.tsx';
 import PlanEditorBar from '@/components/map/PlanEditorBar.tsx';
 import type { LocationValue } from '@/components/map/LocationPicker.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
+import NewWarehouseForm from '@/components/warehouses/NewWarehouseForm.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { ApiError } from '@/services/api.ts';
 import { containerService, productService, warehouseService } from '@/services/inventoryService.ts';
-import type { Container, Product, WarehouseMap } from '@/types/inventory.ts';
+import type { Container, PlanTemplate, Product, Warehouse, WarehouseMap } from '@/types/inventory.ts';
 import { formatLiters, formatPercent } from '@/utils/format.ts';
 import styles from './MapPage.module.css';
 
@@ -36,6 +37,8 @@ export default function MapPage() {
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [savingLayout, setSavingLayout] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [newWarehouseOpen, setNewWarehouseOpen] = useState(false);
+  const [editAfterLoad, setEditAfterLoad] = useState<string | null>(null);
 
   const warehouseParam = params.get('galpao') ?? '';
 
@@ -149,6 +152,69 @@ export default function MapPage() {
     setEditing(true);
   }
 
+  // Galpão novo em branco: abre o editor assim que o mapa dele carregar
+  useEffect(() => {
+    if (editAfterLoad && map.data?.warehouse.id === editAfterLoad && layout && !editing) {
+      setEditAfterLoad(null);
+      startEditing();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editAfterLoad, map.data, layout, editing]);
+
+  function handleWarehouseCreated(created: Warehouse, template: PlanTemplate) {
+    setNewWarehouseOpen(false);
+    warehouses.reload();
+    selectWarehouse(created.id);
+    if (template === 'blank') {
+      setEditAfterLoad(created.id);
+      toast.success(`${created.name} criado`, 'Agora desenhe a planta: comece adicionando os blocos.');
+    } else {
+      toast.success(`${created.name} criado`, template === 'copy' ? 'A planta foi copiada, vazia.' : 'Planta do quadro da fábrica, vazia.');
+    }
+  }
+
+  /** Novo bloco: gravado na hora, posicionado abaixo dos existentes; a posição final vai com "Salvar planta". */
+  async function addSector(data: { code: string; name: string | null; rows: number; cols: number }) {
+    if (!draft || !map.data || !warehouseId) return;
+    let bottom = 0;
+    for (const s of map.data.sectors) {
+      const pos = draft.sectors[s.id];
+      if (pos) bottom = Math.max(bottom, pos.y + s.rows);
+    }
+    const x = 1;
+    const y = bottom ? bottom + 1.5 : 1.5;
+    const updated = await warehouseService.createSector(warehouseId, { ...data, x, y });
+    const created = updated.sectors.find((s) => s.code === data.code);
+    if (created) {
+      setDraft((d) => (d ? { ...d, sectors: { ...d.sectors, [created.id]: { x, y } } } : d));
+      setSelectedItem(created.id);
+    }
+    toast.success(`Bloco ${data.code} adicionado`, 'Arraste para a posição certa e clique em Salvar planta.');
+    map.reload();
+    warehouses.reload();
+  }
+
+  async function updateSector(id: string, data: { name: string | null; rows: number; cols: number }) {
+    await warehouseService.updateSector(id, data);
+    toast.success('Bloco atualizado');
+    map.reload();
+    warehouses.reload();
+  }
+
+  async function deleteSector(id: string) {
+    await warehouseService.removeSector(id);
+    setDraft((d) => {
+      if (!d) return d;
+      const sectors = { ...d.sectors };
+      delete sectors[id];
+      return { ...d, sectors };
+    });
+    setSelectedItem(null);
+    toast.success('Bloco excluído');
+    map.reload();
+    warehouses.reload();
+  }
+
   function stopEditing() {
     setEditing(false);
     setDraft(null);
@@ -189,9 +255,9 @@ export default function MapPage() {
             title="Nenhum galpão cadastrado"
             description="Cadastre os galpões e seus setores (grade de posições) para começar a montar o mapa."
             action={
-              <Link className="btn btn-primary" to="/galpoes">
-                Cadastrar galpões
-              </Link>
+              <button type="button" className="btn btn-primary" onClick={() => setNewWarehouseOpen(true)}>
+                <Plus size={16} /> Cadastrar galpão
+              </button>
             }
           />
         </div>
@@ -205,6 +271,9 @@ export default function MapPage() {
           onSelect={setSelectedItem}
           onSave={saveLayout}
           onCancel={stopEditing}
+          onAddSector={addSector}
+          onUpdateSector={updateSector}
+          onDeleteSector={deleteSector}
         />
       ) : (
         <section className={`card ${styles.panel}`}>
@@ -233,7 +302,7 @@ export default function MapPage() {
                 type="button"
                 className="btn btn-secondary"
                 onClick={startEditing}
-                disabled={!layout || !map.data?.sectors.length}
+                disabled={!layout}
                 title="Arrastar blocos, adicionar textos, corredores e ícones"
               >
                 <PencilRuler size={16} /> Editar planta
@@ -270,6 +339,16 @@ export default function MapPage() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                className={`${styles.chip} ${styles.chipNew}`}
+                onClick={() => setNewWarehouseOpen(true)}
+                title="Cadastrar o mapa de outro galpão"
+              >
+                <span className={styles.chipNewText}>
+                  <Plus size={15} /> Novo galpão
+                </span>
+              </button>
             </div>
             <div className={`input-group ${styles.search}`}>
               <Search size={16} aria-hidden />
@@ -331,22 +410,22 @@ export default function MapPage() {
       {map.error && <div className="alert alert-error">{map.error}</div>}
       {!noWarehouses && map.loading && !map.data && <div className="skeleton" style={{ height: 480 }} />}
 
-      {map.data && map.data.sectors.length === 0 && (
+      {map.data && map.data.sectors.length === 0 && !editing && (
         <div className="card">
           <EmptyState
-            icon={WarehouseIcon}
-            title="Este galpão ainda não tem setores"
-            description="Crie setores/áreas com o número de linhas e colunas de posições na tela de Galpões."
+            icon={PencilRuler}
+            title={`O mapa do ${map.data.warehouse.name} ainda está em branco`}
+            description="Desenhe a planta: adicione os blocos de posições (linhas × colunas), etiquetas, corredores e ícones, do jeito que está no galpão."
             action={
-              <Link className="btn btn-secondary" to="/galpoes">
-                Configurar setores
-              </Link>
+              <button type="button" className="btn btn-primary" onClick={startEditing}>
+                <PencilRuler size={16} /> Desenhar a planta
+              </button>
             }
           />
         </div>
       )}
 
-      {map.data && layout && map.data.sectors.length > 0 && (
+      {map.data && layout && (map.data.sectors.length > 0 || editing) && (
         <FloorPlan
           map={map.data}
           layout={editing && draft ? draft : layout}
@@ -362,6 +441,22 @@ export default function MapPage() {
           onEmpty={(sectorId, row, col) => setEntry({ location: { sectorId, row, col } })}
         />
       )}
+
+      <Modal
+        open={newWarehouseOpen}
+        onClose={() => setNewWarehouseOpen(false)}
+        title="Novo galpão"
+        subtitle="Cadastre o galpão e escolha como começar o mapa dele"
+        size="md"
+      >
+        {newWarehouseOpen && (
+          <NewWarehouseForm
+            warehouses={warehouses.data ?? []}
+            onCreated={handleWarehouseCreated}
+            onCancel={() => setNewWarehouseOpen(false)}
+          />
+        )}
+      </Modal>
 
       <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Como ler a planta" size="lg">
         <MapGuide />

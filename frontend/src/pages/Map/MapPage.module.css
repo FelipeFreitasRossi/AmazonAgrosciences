@@ -144,6 +144,27 @@
   background: #fff;
 }
 
+.chipNew {
+  justify-content: center;
+  border-style: dashed;
+  border-color: var(--color-brand-500);
+  background: transparent;
+  color: var(--color-brand-700);
+}
+
+.chipNew:hover {
+  background: var(--color-brand-50);
+}
+
+.chipNewText {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
 .chipCount {
   position: absolute;
   top: -7px;

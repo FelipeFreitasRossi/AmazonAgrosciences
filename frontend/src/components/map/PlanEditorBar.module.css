@@ -128,3 +128,41 @@
     max-width: none;
   }
 }
+
+.sectorForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.short {
+  width: 64px;
+  min-height: 32px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.size .nameInput {
+  width: 200px;
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--color-danger-600);
+}
+
+@media (max-width: 720px) {
+  .size .nameInput {
+    width: 100%;
+  }
+
+  .sectorForm label:has(.nameInput) {
+    flex-basis: 100%;
+  }
+}

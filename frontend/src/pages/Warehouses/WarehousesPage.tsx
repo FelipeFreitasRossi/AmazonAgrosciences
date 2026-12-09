@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Grid3x3, Map as MapIcon, Pencil, Plus, Trash2, Warehouse as WarehouseIcon } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
+import NewWarehouseForm from '@/components/warehouses/NewWarehouseForm.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
@@ -166,9 +167,17 @@ export default function WarehousesPage() {
         open={dialog?.kind === 'warehouse'}
         onClose={() => setDialog(null)}
         title={dialog?.kind === 'warehouse' && dialog.warehouse ? `Editar ${dialog.warehouse.name}` : 'Novo galpão'}
-        size="sm"
+        subtitle={dialog?.kind === 'warehouse' && !dialog.warehouse ? 'Cadastre o galpão e escolha como começar o mapa dele' : undefined}
+        size={dialog?.kind === 'warehouse' && !dialog.warehouse ? 'md' : 'sm'}
       >
-        {dialog?.kind === 'warehouse' && (
+        {dialog?.kind === 'warehouse' && !dialog.warehouse && (
+          <NewWarehouseForm
+            warehouses={data ?? []}
+            onCancel={() => setDialog(null)}
+            onCreated={(w) => done(`${w.name} cadastrado. Veja e ajuste o mapa dele em Mapa → ${w.code}.`)}
+          />
+        )}
+        {dialog?.kind === 'warehouse' && dialog.warehouse && (
           <WarehouseForm
             warehouse={dialog.warehouse}
             onCancel={() => setDialog(null)}

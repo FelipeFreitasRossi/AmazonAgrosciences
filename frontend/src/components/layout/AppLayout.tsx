@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { ArrowLeftRight, BookOpen, LayoutDashboard, Leaf, Map, Package, Warehouse } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import ScrollIndicators, { useScrollReveal } from '@/components/effects/ScrollEffects.tsx';
 import Glossary from '@/components/ui/Glossary.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import { useHealthCheck } from '@/hooks/useHealthCheck.ts';
@@ -73,14 +74,17 @@ function SystemStatus({ compact = false }: { compact?: boolean }) {
 export default function AppLayout() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  useScrollReveal(mainRef);
 
   // Ao trocar de tela, começa sempre do topo (filtros na mesma tela, como ?galpao=, não rolam)
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
   return (
     <div className={styles.shell}>
+      <ScrollIndicators />
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <span className={styles.logo} aria-hidden>
@@ -153,8 +157,11 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className={styles.main}>
-          <Outlet />
+        <main ref={mainRef} className={styles.main}>
+          {/* A chave reinicia a animação de entrada a cada troca de tela */}
+          <div key={pathname} className={styles.pageEnter}>
+            <Outlet />
+          </div>
         </main>
       </div>
 

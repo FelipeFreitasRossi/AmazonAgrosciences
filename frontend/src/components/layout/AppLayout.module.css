@@ -242,10 +242,15 @@
 }
 
 .main {
+  --page-pad: 32px;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 28px 32px 48px;
+  padding: 28px var(--page-pad) 48px;
+}
+
+.pageEnter {
+  animation: page-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .mobileHeader,
@@ -313,7 +318,8 @@
   }
 
   .main {
-    padding: 24px 24px 40px;
+    --page-pad: 24px;
+    padding: 24px var(--page-pad) 40px;
   }
 }
 
@@ -365,7 +371,8 @@
   }
 
   .main {
-    padding: 16px 14px calc(96px + env(safe-area-inset-bottom));
+    --page-pad: 14px;
+    padding: 16px var(--page-pad) calc(96px + env(safe-area-inset-bottom));
   }
 
   .bottomNav {

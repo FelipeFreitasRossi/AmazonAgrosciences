@@ -1,10 +1,39 @@
+/* Cabeçalho que gruda no topo ao rolar.
+   Ocupa toda a largura da área de conteúdo (margem negativa = padding da página). */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin: -28px calc(var(--page-pad, 32px) * -1) 18px;
+  padding: 28px var(--page-pad, 32px) 0;
+  transition:
+    background 250ms ease,
+    box-shadow 250ms ease,
+    padding 250ms ease;
+}
+
+.inner {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
-  animation: fade-up 260ms ease both;
+  padding-bottom: 2px;
+  transition: padding 250ms ease;
+}
+
+.stuck {
+  padding-top: 10px;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 1px 0 var(--color-border),
+    0 8px 24px -12px rgba(16, 24, 20, 0.25);
+}
+
+.stuck .inner {
+  align-items: center;
+  padding-bottom: 10px;
 }
 
 .lead {
@@ -12,6 +41,10 @@
   align-items: flex-start;
   gap: 14px;
   min-width: 0;
+}
+
+.stuck .lead {
+  align-items: center;
 }
 
 .icon {
@@ -24,6 +57,16 @@
   background: linear-gradient(140deg, var(--color-brand-700), var(--color-brand-900));
   color: var(--color-brand-400);
   box-shadow: 0 6px 16px rgba(15, 61, 46, 0.25);
+  transition:
+    width 250ms ease,
+    height 250ms ease,
+    border-radius 250ms ease;
+}
+
+.stuck .icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
 }
 
 .text {
@@ -38,6 +81,10 @@
   letter-spacing: 0.8px;
   text-transform: uppercase;
   color: var(--color-brand-600);
+  transition:
+    opacity 200ms ease,
+    max-height 250ms ease;
+  max-height: 20px;
 }
 
 .text h1 {
@@ -45,12 +92,31 @@
   font-weight: 750;
   line-height: 1.2;
   letter-spacing: -0.4px;
+  transition: font-size 250ms ease;
 }
 
-.text p {
+.description {
   margin-top: 4px;
   max-width: 720px;
+  max-height: 90px;
+  overflow: hidden;
   color: var(--color-text-muted);
+  transition:
+    opacity 200ms ease,
+    max-height 250ms ease,
+    margin 250ms ease;
+}
+
+.stuck .eyebrow,
+.stuck .description {
+  max-height: 0;
+  margin: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.stuck .text h1 {
+  font-size: 18px;
 }
 
 .actions {
@@ -60,11 +126,47 @@
   gap: 10px;
 }
 
+@media (max-width: 1100px) {
+  .header {
+    margin-top: -24px;
+    padding-top: 24px;
+  }
+
+  .stuck {
+    padding-top: 10px;
+  }
+}
+
 @media (max-width: 720px) {
   .header {
+    top: 60px;
+    margin-top: -16px;
+    padding-top: 16px;
+    margin-bottom: 14px;
+  }
+
+  .stuck {
+    padding-top: 8px;
+  }
+
+  .inner {
     flex-direction: column;
     align-items: stretch;
-    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .stuck {
+    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  }
+
+  .stuck .inner {
+    align-items: stretch;
+    padding-bottom: 8px;
+  }
+
+  /* Compacto no celular: só os botões (a barra inferior já indica a tela atual) */
+  .stuck .lead:has(+ .actions) {
+    display: none;
   }
 
   .icon {
@@ -73,11 +175,19 @@
     border-radius: 11px;
   }
 
+  .stuck .icon {
+    display: none;
+  }
+
   .text h1 {
     font-size: 21px;
   }
 
-  .text p {
+  .stuck .text h1 {
+    font-size: 16px;
+  }
+
+  .description {
     font-size: 14px;
   }
 
@@ -89,5 +199,11 @@
 
   .actions :global(.btn) {
     height: 46px;
+  }
+
+  .stuck .actions :global(.btn) {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 }

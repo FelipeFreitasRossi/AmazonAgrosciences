@@ -36,7 +36,7 @@ export default function HelpPanel({ id, title = 'Como funciona esta tela', steps
   }
 
   return (
-    <section className={`${styles.panel} ${collapsed ? styles.collapsed : ''}`}>
+    <section data-reveal-item className={`${styles.panel} ${collapsed ? styles.collapsed : ''}`}>
       <button type="button" className={styles.header} onClick={toggle} aria-expanded={!collapsed}>
         <span className={styles.icon}>
           <Lightbulb size={16} aria-hidden />

@@ -58,6 +58,18 @@ Com etiquetas "CAIXAS 1 L", "CAIXAS 5 L", "ESTOQUE DE MATÉRIA PRIMA", "ENVASE /
 faixa amarela na borda direita, extintor e adesivos "MAX 3". O mapa vai sendo ocupado conforme as entradas
 são registradas. A definição fica em `backend/app/database/default_plant.py`.
 
+### Cadastrar o mapa de outro galpão
+
+No **Mapa**, clique em **+ Novo galpão** (ao lado dos botões G01, G02...). Informe código e nome e escolha como começar:
+
+- **Quadro em branco**: abre direto o editor para desenhar. Use **+ Bloco** para criar cada bloco de posições
+  (linhas × colunas), arraste para o lugar certo e adicione textos, corredores e ícones.
+- **Copiar de outro galpão**: mesmos blocos e desenho de um galpão existente, vazio (recipientes não são copiados).
+- **Modelo do quadro da fábrica**: a planta do quadro real, vazia.
+
+No **Editar planta**, toque num bloco para mudar nome, linhas e colunas (**Aplicar**) ou **Excluir bloco**
+(só é possível se não houver recipientes nele). Ao terminar, clique em **Salvar planta**.
+
 ### Zerar o banco
 
 Para apagar tudo e voltar à planta padrão vazia: feche o backend, dê dois cliques em `resetar-banco.bat`
@@ -132,6 +144,18 @@ setup.bat
 O script cria o ambiente virtual Python, instala as dependências do backend e do frontend e
 cria os arquivos `.env` a partir dos `.env.example`.
 
+## Jeito mais fácil: VS Code
+
+1. No VS Code, abra a pasta **AmazonAgrosciences inteira** (Arquivo → Abrir pasta). Não abra só a pasta `backend`.
+2. Instale as extensões sugeridas (Python e Python Debugger), se o VS Code pedir.
+3. Primeira vez: **Terminal → Executar tarefa → Instalar dependências (primeira vez)**.
+4. Para usar o sistema: **Ctrl + Shift + B**. Isso inicia o backend e o frontend, cada um num terminal.
+   - Só o backend: aperte **F5** e escolha **Backend (FastAPI)**.
+5. Abra http://localhost:5173.
+
+> Não use o botão ▶ "Run Python File" nos arquivos do backend: ele roda o arquivo isolado e dá
+> `No module named 'app'`. Use F5 ou os comandos abaixo.
+
 ## Executando pelo CMD do Windows
 
 Use **duas janelas do CMD**, uma para cada parte.
@@ -178,3 +202,5 @@ A tela inicial mostra o status do frontend, da API e do MongoDB. Se os três est
 | API "Indisponível" na tela                  | O backend não está rodando na janela 1.                               |
 | MongoDB "Indisponível"                      | Serviço MongoDB parado ou URI errada em `backend\.env`.               |
 | `npm` bloqueado no PowerShell               | Use o CMD, não o PowerShell, ou rode `npm.cmd`.                       |
+| `No module named 'app'`                     | O arquivo foi rodado pelo botão ▶ do VS Code. Use F5 (Backend) ou `python -m ...` dentro de `backend`. |
+| `Activate.ps1 não pode ser carregado`       | No PowerShell rode antes: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned`. |

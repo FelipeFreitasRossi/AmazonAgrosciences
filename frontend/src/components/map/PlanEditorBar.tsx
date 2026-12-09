@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Minus, Save, Square, Trash2, Type, X } from 'lucide-react';
+import { AlertTriangle, Check, Grid3x3, Minus, Save, Square, Trash2, Type, X } from 'lucide-react';
+import { ApiError } from '@/services/api.ts';
 import type { Annotation, AnnotationIcon, AnnotationType, SectorMap } from '@/types/inventory.ts';
 import { ICON_OPTIONS } from './FloorPlan.tsx';
 import type { PlanLayout } from './FloorPlan.tsx';
@@ -14,6 +15,100 @@ interface PlanEditorBarProps {
   onSelect: (id: string | null) => void;
   onSave: () => void;
   onCancel: () => void;
+  /** Blocos (setores) são gravados na hora; a posição entra no desenho ao salvar a planta. */
+  onAddSector: (data: { code: string; name: string | null; rows: number; cols: number }) => Promise<void>;
+  onUpdateSector: (id: string, data: { name: string | null; rows: number; cols: number }) => Promise<void>;
+  onDeleteSector: (id: string) => Promise<void>;
+}
+
+/** Próxima letra livre para um novo bloco (A, B, C...). */
+function nextSectorCode(sectors: SectorMap[]): string {
+  const used = new Set(sectors.map((s) => s.code.toUpperCase()));
+  for (let i = 0; i < 26; i++) {
+    const letter = String.fromCharCode(65 + i);
+    if (!used.has(letter)) return letter;
+  }
+  return `S${sectors.length + 1}`;
+}
+
+/** Formulário compacto de bloco: código (só ao criar), nome, linhas e colunas. */
+function SectorFields({
+  initial,
+  withCode,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: { code: string; name: string; rows: number; cols: number };
+  withCode: boolean;
+  submitLabel: string;
+  onSubmit: (data: { code: string; name: string | null; rows: number; cols: number }) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [code, setCode] = useState(initial.code);
+  const [name, setName] = useState(initial.name);
+  const [rows, setRows] = useState(String(initial.rows));
+  const [cols, setCols] = useState(String(initial.cols));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCode(initial.code);
+    setName(initial.name);
+    setRows(String(initial.rows));
+    setCols(String(initial.cols));
+    setError(null);
+  }, [initial.code, initial.name, initial.rows, initial.cols]);
+
+  async function submit() {
+    const r = Number(rows);
+    const c = Number(cols);
+    if (withCode && !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(code.trim())) return setError('Código inválido (ex.: G, H, B2).');
+    if (!Number.isInteger(r) || !Number.isInteger(c) || r < 1 || r > 26 || c < 1 || c > 40) {
+      return setError('Linhas de 1 a 26 e colunas de 1 a 40.');
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await onSubmit({ code: code.trim().toUpperCase(), name: name.trim() || null, rows: r, cols: c });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível salvar o bloco.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.sectorForm}>
+      {withCode && (
+        <label className={styles.size}>
+          Código
+          <input className={`input mono ${styles.short}`} value={code} maxLength={30} onChange={(e) => setCode(e.target.value)} />
+        </label>
+      )}
+      <label className={styles.size}>
+        Nome
+        <input className={`input ${styles.nameInput}`} value={name} placeholder="Ex.: Área de foliares" onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className={styles.size}>
+        Linhas
+        <input className={`input ${styles.short}`} inputMode="numeric" value={rows} onChange={(e) => setRows(e.target.value)} />
+      </label>
+      <label className={styles.size}>
+        Colunas
+        <input className={`input ${styles.short}`} inputMode="numeric" value={cols} onChange={(e) => setCols(e.target.value)} />
+      </label>
+      <button type="button" className="btn btn-primary btn-sm" onClick={submit} disabled={busy}>
+        {busy ? <span className="spinner" aria-hidden /> : <Check size={15} />} {submitLabel}
+      </button>
+      {onCancel && (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel} disabled={busy}>
+          Cancelar
+        </button>
+      )}
+      {error && <span className="field-error" style={{ flexBasis: '100%' }}>{error}</span>}
+    </div>
+  );
 }
 
 /** Campo numérico que só aplica o valor ao sair do campo ou apertar Enter (permite digitar livremente). */
@@ -84,9 +179,30 @@ export default function PlanEditorBar({
   onSelect,
   onSave,
   onCancel,
+  onAddSector,
+  onUpdateSector,
+  onDeleteSector,
 }: PlanEditorBarProps) {
   const annotation = draft.annotations.find((a) => a.id === selectedId) ?? null;
   const sector = sectors.find((s) => s.id === selectedId) ?? null;
+  const [addingSector, setAddingSector] = useState(sectors.length === 0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+    setDeleteError(null);
+  }, [selectedId]);
+
+  async function removeSector() {
+    if (!sector) return;
+    try {
+      await onDeleteSector(sector.id);
+    } catch (err) {
+      setDeleteError(err instanceof ApiError ? err.message : 'Não foi possível excluir o bloco.');
+      setConfirmDelete(false);
+    }
+  }
 
   function add(type: AnnotationType) {
     const base = DEFAULTS[type];
@@ -139,6 +255,17 @@ export default function PlanEditorBar({
       <div className={styles.row}>
         <span className={styles.rowTitle}>Adicionar</span>
         <div className={styles.addButtons}>
+          <button
+            type="button"
+            className={`btn btn-sm ${addingSector ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setAddingSector((v) => !v);
+              onSelect(null);
+            }}
+            title="Bloco de posições (grade de linhas × colunas) onde ficam os recipientes"
+          >
+            <Grid3x3 size={15} /> Bloco
+          </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => add('label')}>
             <Type size={15} /> Texto
           </button>
@@ -174,12 +301,58 @@ export default function PlanEditorBar({
         </div>
       </div>
 
+      {addingSector && !sector && !annotation && (
+        <div className={styles.selected}>
+          <span className="badge badge-success">Novo bloco</span>
+          <SectorFields
+            initial={{ code: nextSectorCode(sectors), name: '', rows: 3, cols: 5 }}
+            withCode
+            submitLabel="Adicionar bloco"
+            onSubmit={async (data) => {
+              await onAddSector(data);
+              setAddingSector(false);
+            }}
+            onCancel={sectors.length ? () => setAddingSector(false) : undefined}
+          />
+          <span className={styles.tip} style={{ flexBasis: '100%' }}>
+            {sectors.length === 0
+              ? 'Este galpão ainda não tem blocos. Crie o primeiro: cada bloco é uma grade de posições onde ficam os IBCs e barris.'
+              : 'O bloco aparece abaixo dos outros; depois arraste para a posição certa.'}
+          </span>
+        </div>
+      )}
+
       {sector && (
         <div className={styles.selected}>
-          <span className="badge badge-info">Setor {sector.code}</span>
-          <span className="muted">
-            {sector.rows} linhas × {sector.cols} colunas{sector.name ? ` · ${sector.name}` : ''}. Arraste para posicionar. Para mudar o
-            tamanho, use a tela Galpões.
+          <span className="badge badge-info">Bloco {sector.code}</span>
+          <SectorFields
+            initial={{ code: sector.code, name: sector.name ?? '', rows: sector.rows, cols: sector.cols }}
+            withCode={false}
+            submitLabel="Aplicar"
+            onSubmit={(data) => onUpdateSector(sector.id, data)}
+          />
+          {confirmDelete ? (
+            <span className={styles.confirm}>
+              Excluir o bloco {sector.code}?
+              <button type="button" className="btn btn-danger btn-sm" onClick={removeSector}>
+                Sim, excluir
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>
+                Não
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setConfirmDelete(true)}
+              style={{ color: 'var(--color-danger-600)' }}
+            >
+              <Trash2 size={15} /> Excluir bloco
+            </button>
+          )}
+          <span className={styles.tip} style={{ flexBasis: '100%' }}>
+            {deleteError ?? 'Arraste o bloco para posicioná-lo. Linhas, colunas e nome são gravados ao clicar em Aplicar.'}
           </span>
         </div>
       )}
@@ -230,7 +403,7 @@ export default function PlanEditorBar({
         </div>
       )}
 
-      {!sector && !annotation && (
+      {!sector && !annotation && !addingSector && (
         <p className={styles.tip}>
           Medidas em posições: 1 = tamanho de um quadrado da grade. Corredores mais largos que altos ficam na horizontal.
         </p>

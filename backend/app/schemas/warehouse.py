@@ -6,10 +6,19 @@ from pydantic import Field
 from app.schemas.common import Code, LongText, Name, ObjectIdStr, Schema, ShortText
 
 
+PlanTemplate = Literal["blank", "factory", "copy"]
+
+
 class WarehouseCreate(Schema):
     code: Code = Field(description="Código do galpão, ex.: G01")
     name: Name
     description: LongText = None
+    template: PlanTemplate = Field(
+        default="blank",
+        description="Como começar a planta: blank = quadro em branco, factory = modelo do quadro da fábrica, "
+        "copy = copiar blocos e desenho de outro galpão (sem os recipientes)",
+    )
+    copy_from_id: str | None = Field(default=None, description="Galpão de origem quando template = copy")
 
 
 class WarehouseUpdate(Schema):

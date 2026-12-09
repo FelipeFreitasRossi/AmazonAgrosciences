@@ -1,0 +1,27 @@
+{
+  // F5 (ou "Executar e depurar") inicia o backend usando o ambiente virtual do projeto.
+  // Abra a pasta AmazonAgrosciences inteira no VS Code (Arquivo > Abrir pasta).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend (FastAPI)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload", "--host", "127.0.0.1", "--port", "8000"],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Zerar banco de dados (apaga tudo)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.scripts.reset_database",
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "console": "integratedTerminal"
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 .env
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 Thumbs.db
 .DS_Store

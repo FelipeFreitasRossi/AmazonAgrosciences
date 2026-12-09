@@ -69,13 +69,59 @@ async def get_warehouse(db: AsyncDatabase, warehouse_id: str | ObjectId) -> dict
     return (await _build(db, [doc]))[0]
 
 
+BLANK_PLAN = {"plan_width": 24, "plan_height": 16, "annotations": []}
+
+
 async def create_warehouse(db: AsyncDatabase, data: WarehouseCreate) -> dict:
+    """Cria o galpão e a planta inicial conforme o modelo escolhido (nunca copia recipientes)."""
+    from app.database import default_plant
+
+    source_sectors: list[dict] = []
+    if data.template == "copy":
+        if not data.copy_from_id:
+            raise BadRequestError("Escolha o galpão de onde a planta será copiada.")
+        source = await db[col.WAREHOUSES].find_one({"_id": oid(data.copy_from_id, "Galpão de origem")})
+        if not source:
+            raise NotFoundError("Galpão de origem não encontrado.")
+        plan = {
+            "plan_width": source.get("plan_width", 34),
+            "plan_height": source.get("plan_height", 22),
+            "annotations": source.get("annotations", []),
+        }
+        source_sectors = await db[col.SECTORS].find({"warehouse_id": source["_id"]}).sort("code", 1).to_list()
+    elif data.template == "factory":
+        plan = default_plant._layout_fields()
+    else:
+        plan = dict(BLANK_PLAN)
+
     now = utcnow()
+    doc = {**data.model_dump(exclude={"template", "copy_from_id"}), **plan, "created_at": now, "updated_at": now}
     try:
-        result = await db[col.WAREHOUSES].insert_one({**data.model_dump(), "created_at": now, "updated_at": now})
+        result = await db[col.WAREHOUSES].insert_one(doc)
     except DuplicateKeyError as exc:
         raise ConflictError(f"Já existe um galpão com o código {data.code}.") from exc
-    return await get_warehouse(db, result.inserted_id)
+
+    wid = result.inserted_id
+    if data.template == "factory":
+        await db[col.SECTORS].insert_many(default_plant._sector_docs(wid, now))
+    elif source_sectors:
+        await db[col.SECTORS].insert_many(
+            [
+                {
+                    "warehouse_id": wid,
+                    "code": s["code"],
+                    "name": s.get("name"),
+                    "rows": s["rows"],
+                    "cols": s["cols"],
+                    "x": s.get("x"),
+                    "y": s.get("y"),
+                    "created_at": now,
+                    "updated_at": now,
+                }
+                for s in source_sectors
+            ]
+        )
+    return await get_warehouse(db, wid)
 
 
 async def update_warehouse(db: AsyncDatabase, warehouse_id: str, data: WarehouseUpdate) -> dict:

@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # Aplicação
     APP_NAME: str = "Amazon Agrosciences - Gestão de Estoque"
     # Versão do código (não vem do .env, para refletir sempre o que está instalado)
-    APP_VERSION: ClassVar[str] = "0.7.2"
+    APP_VERSION: ClassVar[str] = "0.9.0"
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
     LOG_LEVEL: str = "INFO"

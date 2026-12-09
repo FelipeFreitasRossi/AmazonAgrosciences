@@ -1,3 +1,24 @@
+/* ---------- Títulos de seção ---------- */
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 26px 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-brand-500);
+}
+
+.sectionTitle h2 {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.1px;
+}
+
+.sectionTitle p {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
 /* ---------- Indicadores ---------- */
 .kpis {
   display: grid;
@@ -237,6 +258,12 @@
 }
 
 @media (max-width: 720px) {
+  .sectionTitle {
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 20px;
+  }
+
   .kpis {
     gap: 10px;
   }

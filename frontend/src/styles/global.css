@@ -69,3 +69,85 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Efeitos de rolagem (ver components/effects/ScrollEffects.tsx)
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Cartões, painéis e linhas aparecem suavemente ao entrar na tela */
+[data-reveal] {
+  animation: none !important;
+}
+
+[data-reveal][data-reveal='init'] {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+}
+
+[data-reveal][data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 650ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0ms),
+    transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0ms),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base);
+}
+
+/* Linhas de tabela: deslizam da esquerda, mais rápido */
+tr[data-reveal][data-reveal='init'] {
+  transform: translateX(-12px);
+}
+
+tr[data-reveal][data-reveal='in'] {
+  transition-duration: 420ms;
+}
+
+/* Barras de progresso crescem quando o cartão aparece */
+main .progress > span,
+main [data-grow] {
+  transform-origin: left center;
+  transition:
+    transform 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--reveal-delay, 0ms) + 200ms),
+    width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-reveal='init'] .progress > span,
+[data-reveal='init'] [data-grow] {
+  transform: scaleX(0);
+}
+
+/* Cartões clicáveis levantam ao passar o mouse */
+@media (hover: hover) {
+  a.card:hover,
+  button.card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Entrada de cada página */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-reveal][data-reveal='init'] {
+    opacity: 1;
+    transform: none;
+  }
+}
