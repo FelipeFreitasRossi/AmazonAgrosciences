@@ -8,6 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import ConflictError
 from app.database import collections as col
+from app.core.deps import require_admin
 from app.database import get_database
 from app.schemas.container_type import ContainerTypeCreate, ContainerTypeOut
 from app.schemas.dashboard import DashboardOut
@@ -26,7 +27,7 @@ async def list_container_types(db: AsyncDatabase = Depends(get_database)):
     return [with_id(doc) for doc in docs]
 
 
-@container_types_router.post("", response_model=ContainerTypeOut, status_code=status.HTTP_201_CREATED)
+@container_types_router.post("", response_model=ContainerTypeOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 async def create_container_type(data: ContainerTypeCreate, db: AsyncDatabase = Depends(get_database)):
     now = utcnow()
     doc = {**data.model_dump(), "created_at": now, "updated_at": now}

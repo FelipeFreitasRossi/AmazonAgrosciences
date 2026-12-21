@@ -1,0 +1,27 @@
+# Blueprint do Render: cria o serviço web gratuito a partir deste repositório.
+# No painel do Render: New > Blueprint > escolha o repositório. Ele pedirá os valores marcados com sync: false.
+services:
+  - type: web
+    name: amazon-agrosciences-estoque
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: MONGODB_URI
+        sync: false # string de conexão do MongoDB Atlas
+      - key: MONGODB_DB_NAME
+        value: amazon_agrosciences
+      - key: JWT_SECRET
+        generateValue: true # o Render gera um segredo aleatório
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_LOGIN_EMAIL
+        sync: false # opcional: deixe vazio para não mostrar o acesso de demonstração
+      - key: DEMO_LOGIN_PASSWORD
+        sync: false
+      - key: ENVIRONMENT
+        value: production

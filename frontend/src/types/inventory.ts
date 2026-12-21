@@ -164,7 +164,8 @@ export interface ContainerInput {
   manufacture_date?: string | null;
   expiry_date?: string | null;
   notes?: string | null;
-  performed_by: string;
+  /** Preenchido pelo servidor com o usuário logado. */
+  performed_by?: string;
 }
 
 export interface SectorMap extends Sector {
@@ -233,4 +234,33 @@ export interface Dashboard {
   }[];
   recent_movements: Movement[];
   generated_at: string;
+}
+
+// ------------------------------------------------------------------ acesso
+
+export type Role = 'admin' | 'funcionario';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+  /** Conta de demonstração: vê os usuários, mas não altera */
+  is_demo?: boolean;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: User;
+}
+
+export interface AuthConfig {
+  demo_enabled: boolean;
+  demo_email?: string | null;
+  demo_password?: string | null;
 }

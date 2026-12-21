@@ -7,6 +7,7 @@ import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import NewWarehouseForm from '@/components/warehouses/NewWarehouseForm.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { ApiError } from '@/services/api.ts';
@@ -25,6 +26,7 @@ const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
 export default function WarehousesPage() {
   const toast = useToast();
+  const { isAdmin } = useAuth();
   const { data, error, loading, reload } = useFetch((signal) => warehouseService.list(signal), []);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   function done(message: string) {
@@ -41,9 +43,11 @@ export default function WarehousesPage() {
         title="Galpões"
         description="Estrutura física do estoque. Aqui você desenha cada galpão para que ele apareça no mapa."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'warehouse', warehouse: null })}>
-            <Plus size={17} /> Novo galpão
-          </button>
+          isAdmin && (
+            <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'warehouse', warehouse: null })}>
+              <Plus size={17} /> Novo galpão
+            </button>
+          )
         }
       />
 
@@ -75,11 +79,11 @@ export default function WarehousesPage() {
             title="Nenhum galpão cadastrado"
             description="Cadastre cada galpão e divida-o em setores. Cada setor é uma grade de posições (linhas × colunas) onde ficam os IBCs e barris."
             action={
-              <>
+              isAdmin && (
                 <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'warehouse', warehouse: null })}>
                   <Plus size={16} /> Cadastrar galpão
                 </button>
-              </>
+              )
             }
           />
         </div>
@@ -96,7 +100,8 @@ export default function WarehousesPage() {
                   <h2>{w.name}</h2>
                   {w.description && <p>{w.description}</p>}
                 </div>
-                <div className={styles.headerActions}>
+                {isAdmin && (
+                  <div className={styles.headerActions}>
                   <button type="button" className="icon-btn" title="Editar" aria-label="Editar galpão" onClick={() => setDialog({ kind: 'warehouse', warehouse: w })}>
                     <Pencil size={16} />
                   </button>
@@ -104,6 +109,7 @@ export default function WarehousesPage() {
                     <Trash2 size={16} />
                   </button>
                 </div>
+                )}
               </header>
 
               <div className={styles.stats}>
@@ -140,20 +146,26 @@ export default function WarehousesPage() {
                         {s.rows} × {s.cols} = {s.positions_total} posições · {s.positions_used} ocupadas
                       </small>
                     </div>
-                    <button type="button" className="icon-btn" title="Editar setor" aria-label="Editar setor" onClick={() => setDialog({ kind: 'sector', warehouse: w, sector: s })}>
-                      <Pencil size={15} />
-                    </button>
-                    <button type="button" className="icon-btn danger" title="Excluir setor" aria-label="Excluir setor" onClick={() => setDialog({ kind: 'delete-sector', warehouse: w, sector: s })}>
-                      <Trash2 size={15} />
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button type="button" className="icon-btn" title="Editar setor" aria-label="Editar setor" onClick={() => setDialog({ kind: 'sector', warehouse: w, sector: s })}>
+                          <Pencil size={15} />
+                        </button>
+                        <button type="button" className="icon-btn danger" title="Excluir setor" aria-label="Excluir setor" onClick={() => setDialog({ kind: 'delete-sector', warehouse: w, sector: s })}>
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
 
               <footer className={styles.footer}>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'sector', warehouse: w, sector: null })}>
-                  <Plus size={15} /> Adicionar setor
-                </button>
+                {isAdmin && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'sector', warehouse: w, sector: null })}>
+                    <Plus size={15} /> Adicionar setor
+                  </button>
+                )}
                 <Link to={`/mapa?galpao=${w.id}`} className="btn btn-ghost btn-sm">
                   <MapIcon size={15} /> Ver no mapa
                 </Link>

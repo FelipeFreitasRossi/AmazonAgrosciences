@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ArchiveRestore, CheckCircle2, MapPin, Package, PackagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import ProductForm from '@/components/products/ProductForm.tsx';
+import ExportButton from '@/components/ui/ExportButton.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import InfoTip from '@/components/ui/InfoTip.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { ApiError } from '@/services/api.ts';
+import { reportService } from '@/services/authService.ts';
 import { productService } from '@/services/inventoryService.ts';
 import type { Product } from '@/types/inventory.ts';
 import { formatLiters } from '@/utils/format.ts';
@@ -24,6 +27,7 @@ function stockStatus(p: Product): { label: string; tone: string } {
 
 export default function ProductsPage() {
   const toast = useToast();
+  const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -97,9 +101,12 @@ export default function ProductsPage() {
         title="Produtos"
         description="Catálogo de fertilizantes. O estoque de cada produto é a soma dos litros de todos os recipientes em que ele está."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
-            <Plus size={17} /> Novo produto
-          </button>
+          <>
+            <ExportButton onExport={reportService.stock} successMessage="Estoque por produto e por recipiente." />
+            <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}>
+              <Plus size={17} /> Novo produto
+            </button>
+          </>
         }
       />
 
@@ -260,14 +267,18 @@ export default function ProductsPage() {
                             <button type="button" className="icon-btn" title="Editar" aria-label="Editar" onClick={() => setEditing(p)}>
                               <Pencil size={16} />
                             </button>
-                            <button type="button" className="icon-btn danger" title="Excluir" aria-label="Excluir" onClick={() => setDeleting(p)}>
-                              <Trash2 size={16} />
-                            </button>
+                            {isAdmin && (
+                              <button type="button" className="icon-btn danger" title="Excluir" aria-label="Excluir" onClick={() => setDeleting(p)}>
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </div>
                         ) : (
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => restore(p)}>
-                            <ArchiveRestore size={15} /> Restaurar
-                          </button>
+                          isAdmin && (
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => restore(p)}>
+                              <ArchiveRestore size={15} /> Restaurar
+                            </button>
+                          )
                         )}
                       </td>
                     </tr>

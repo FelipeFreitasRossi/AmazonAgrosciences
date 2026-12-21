@@ -3,7 +3,6 @@ import type { CSSProperties, FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import ProductForm from '@/components/products/ProductForm.tsx';
 import InfoTip from '@/components/ui/InfoTip.tsx';
-import { useResponsible } from '@/hooks/useResponsible.ts';
 import { ApiError } from '@/services/api.ts';
 import { containerService } from '@/services/inventoryService.ts';
 import type { Container, ContainerType, Product } from '@/types/inventory.ts';
@@ -22,7 +21,7 @@ interface ContainerFormProps {
   onCancel: () => void;
 }
 
-type Errors = Partial<Record<'product' | 'type' | 'volume' | 'capacity' | 'location' | 'expiry' | 'responsible', string>>;
+type Errors = Partial<Record<'product' | 'type' | 'volume' | 'capacity' | 'location' | 'expiry', string>>;
 
 /** Entrada de um novo recipiente (IBC, barril...) com produto, litros e localização. */
 export default function ContainerForm({
@@ -35,7 +34,6 @@ export default function ContainerForm({
   onSaved,
   onCancel,
 }: ContainerFormProps) {
-  const [responsible, rememberResponsible] = useResponsible();
   const [creatingProduct, setCreatingProduct] = useState(false);
   const [productId, setProductId] = useState(initialProductId ?? '');
   const [typeId, setTypeId] = useState('');
@@ -47,7 +45,6 @@ export default function ContainerForm({
   const [expiry, setExpiry] = useState('');
   const [notes, setNotes] = useState('');
   const [location, setLocation] = useState<LocationValue | null>(initialLocation ?? null);
-  const [performedBy, setPerformedBy] = useState(responsible);
   const [errors, setErrors] = useState<Errors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -78,7 +75,6 @@ export default function ContainerForm({
     else if (volume > capacity) next.volume = `Máximo de ${formatLiters(capacity)} para este recipiente.`;
     if (!location) next.location = 'Escolha a posição no galpão.';
     if (manufacture && expiry && expiry < manufacture) next.expiry = 'A validade deve ser depois da fabricação.';
-    if (performedBy.trim().length < 2) next.responsible = 'Informe quem está registrando.';
     setErrors(next);
     if (Object.keys(next).length || !location || volume === null) return;
 
@@ -98,9 +94,7 @@ export default function ContainerForm({
         manufacture_date: manufacture || null,
         expiry_date: expiry || null,
         notes: notes.trim() || null,
-        performed_by: performedBy.trim(),
       });
-      rememberResponsible(performedBy);
       onSaved(created);
     } catch (err) {
       setApiError(err instanceof ApiError ? err.message : 'Não foi possível registrar a entrada.');
@@ -334,28 +328,9 @@ export default function ContainerForm({
           <textarea id="c-notes" className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
 
-<div className="step-title">
-          <span className="step-number">5</span>
-          <div>
-            <strong>Quem está registrando</strong>
-            <small>Fica gravado no histórico de movimentações.</small>
-          </div>
-        </div>
-
-        <div className="field span-2">
-          <label className="label" htmlFor="c-responsible">
-            Responsável pela entrada
-          </label>
-          <input
-            id="c-responsible"
-            className="input"
-            placeholder="Seu nome"
-            value={performedBy}
-            onChange={(e) => setPerformedBy(e.target.value)}
-            aria-invalid={errors.responsible ? true : undefined}
-          />
-          {errors.responsible && <span className="field-error">{errors.responsible}</span>}
-        </div>
+<p className="hint span-2">
+          A entrada fica registrada no histórico em seu nome, com data e hora.
+        </p>
 
         <div className="form-actions span-2">
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>

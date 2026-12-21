@@ -151,3 +151,15 @@ main [data-grow] {
     transform: none;
   }
 }
+
+/* Ícone pulsando (tela de carregamento) */
+.pulse {
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+}

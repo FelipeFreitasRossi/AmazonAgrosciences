@@ -58,13 +58,13 @@ export const containerService = {
   create: (data: ContainerInput) => api.post<Container>('/containers', data),
   update: (id: string, data: Partial<Pick<Container, 'lot' | 'manufacture_date' | 'expiry_date' | 'notes'>>) =>
     api.patch<Container>(`/containers/${id}`, data),
-  entry: (id: string, data: { volume_l: number; performed_by: string; notes?: string | null }) =>
+  entry: (id: string, data: { volume_l: number; notes?: string | null }) =>
     api.post<Container>(`/containers/${id}/entry`, data),
-  withdraw: (id: string, data: { volume_l: number; performed_by: string; notes?: string | null }) =>
+  withdraw: (id: string, data: { volume_l: number; notes?: string | null }) =>
     api.post<Container>(`/containers/${id}/withdraw`, data),
-  move: (id: string, data: { sector_id: string; row: number; col: number; performed_by: string; notes?: string | null }) =>
+  move: (id: string, data: { sector_id: string; row: number; col: number; notes?: string | null }) =>
     api.post<Container>(`/containers/${id}/move`, data),
-  remove: (id: string, data: { performed_by: string; notes?: string | null }) =>
+  remove: (id: string, data: { notes?: string | null }) =>
     api.post<Container>(`/containers/${id}/remove`, data),
 };
 

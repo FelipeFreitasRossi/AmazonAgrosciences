@@ -18,7 +18,7 @@ class ContainerCreate(Schema):
     manufacture_date: date | None = None
     expiry_date: date | None = None
     notes: LongText = None
-    performed_by: PerformedBy
+    performed_by: PerformedBy | None = Field(default=None, description="Preenchido pelo servidor com o usuário logado")
 
     @model_validator(mode="after")
     def check_dates(self) -> "ContainerCreate":
@@ -36,7 +36,7 @@ class ContainerUpdate(Schema):
 
 class VolumeOperation(Schema):
     volume_l: float = Field(gt=0, le=100_000)
-    performed_by: PerformedBy
+    performed_by: PerformedBy | None = Field(default=None, description="Preenchido pelo servidor com o usuário logado")
     notes: LongText = None
 
 
@@ -44,12 +44,12 @@ class ContainerMove(Schema):
     sector_id: str
     row: int = Field(ge=1, le=26)
     col: int = Field(ge=1, le=40)
-    performed_by: PerformedBy
+    performed_by: PerformedBy | None = Field(default=None, description="Preenchido pelo servidor com o usuário logado")
     notes: LongText = None
 
 
 class ContainerRemove(Schema):
-    performed_by: PerformedBy
+    performed_by: PerformedBy | None = Field(default=None, description="Preenchido pelo servidor com o usuário logado")
     notes: LongText = None
 
 

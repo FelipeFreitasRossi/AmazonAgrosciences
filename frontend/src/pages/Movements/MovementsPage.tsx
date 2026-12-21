@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState.tsx';
+import ExportButton from '@/components/ui/ExportButton.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
 import { ApiError } from '@/services/api.ts';
+import { reportService } from '@/services/authService.ts';
 import { movementService } from '@/services/inventoryService.ts';
 import type { Movement, MovementType } from '@/types/inventory.ts';
 import { MOVEMENT_META, formatDateTime, formatLiters } from '@/utils/format.ts';
@@ -19,6 +21,18 @@ const FILTERS: { value: MovementType | ''; label: string }[] = [
 
 export default function MovementsPage() {
   const [type, setType] = useState<MovementType | ''>('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const periodInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+
+  function exportMovements() {
+    if (periodInvalid) return Promise.reject(new Error('Período inválido'));
+    return reportService.movements({
+      date_from: dateFrom || undefined,
+      date_to: dateTo || undefined,
+      type: type || undefined,
+    });
+  }
   const [items, setItems] = useState<Movement[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -64,6 +78,28 @@ export default function MovementsPage() {
             <span>{MOVEMENT_META[key].description}</span>
           </div>
         ))}
+      </div>
+
+      <div className={`card ${styles.exportBar}`}>
+        <div className={styles.exportText}>
+          <strong>Relatório em Excel</strong>
+          <span>Escolha o período (opcional) e baixe a planilha. O filtro de tipo abaixo também vale para o relatório.</span>
+        </div>
+        <div className={styles.exportFields}>
+          <div className="field">
+            <label className="label" htmlFor="mv-from">De</label>
+            <input id="mv-from" type="date" className="input" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="mv-to">Até</label>
+            <input id="mv-to" type="date" className="input" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
+          </div>
+          <ExportButton
+            onExport={exportMovements}
+            successMessage={dateFrom || dateTo ? 'Movimentações do período escolhido.' : 'Todas as movimentações.'}
+          />
+        </div>
+        {periodInvalid && <span className="field-error">A data inicial precisa ser anterior à final.</span>}
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }} role="tablist">

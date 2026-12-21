@@ -11,6 +11,7 @@ import type { LocationValue } from '@/components/map/LocationPicker.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import NewWarehouseForm from '@/components/warehouses/NewWarehouseForm.tsx';
 import Modal from '@/components/ui/Modal.tsx';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 import { useToast } from '@/contexts/ToastContext.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
 import { ApiError } from '@/services/api.ts';
@@ -26,6 +27,7 @@ interface EntryState {
 
 export default function MapPage() {
   const toast = useToast();
+  const { isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const [searchText, setSearchText] = useState(params.get('busca') ?? '');
   const [debounced, setDebounced] = useState(searchText);
@@ -253,11 +255,17 @@ export default function MapPage() {
           <EmptyState
             icon={WarehouseIcon}
             title="Nenhum galpão cadastrado"
-            description="Cadastre os galpões e seus setores (grade de posições) para começar a montar o mapa."
+            description={
+              isAdmin
+                ? 'Cadastre os galpões e seus setores (grade de posições) para começar a montar o mapa.'
+                : 'Um administrador precisa cadastrar os galpões antes de o mapa aparecer.'
+            }
             action={
-              <button type="button" className="btn btn-primary" onClick={() => setNewWarehouseOpen(true)}>
-                <Plus size={16} /> Cadastrar galpão
-              </button>
+              isAdmin && (
+                <button type="button" className="btn btn-primary" onClick={() => setNewWarehouseOpen(true)}>
+                  <Plus size={16} /> Cadastrar galpão
+                </button>
+              )
             }
           />
         </div>
@@ -298,15 +306,17 @@ export default function MapPage() {
               <button type="button" className="btn btn-ghost" onClick={() => setGuideOpen(true)} title="Como ler a planta">
                 <BookOpen size={16} /> <span className={styles.hideSm}>Como ler</span>
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={startEditing}
-                disabled={!layout}
-                title="Arrastar blocos, adicionar textos, corredores e ícones"
-              >
-                <PencilRuler size={16} /> Editar planta
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={startEditing}
+                  disabled={!layout}
+                  title="Arrastar blocos, adicionar textos, corredores e ícones"
+                >
+                  <PencilRuler size={16} /> Editar planta
+                </button>
+              )}
               <button type="button" className="btn btn-primary" onClick={() => setEntry({})}>
                 <PackagePlus size={16} /> Nova entrada
               </button>
@@ -339,16 +349,18 @@ export default function MapPage() {
                   </button>
                 );
               })}
-              <button
-                type="button"
-                className={`${styles.chip} ${styles.chipNew}`}
-                onClick={() => setNewWarehouseOpen(true)}
-                title="Cadastrar o mapa de outro galpão"
-              >
-                <span className={styles.chipNewText}>
-                  <Plus size={15} /> Novo galpão
-                </span>
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`${styles.chip} ${styles.chipNew}`}
+                  onClick={() => setNewWarehouseOpen(true)}
+                  title="Cadastrar o mapa de outro galpão"
+                >
+                  <span className={styles.chipNewText}>
+                    <Plus size={15} /> Novo galpão
+                  </span>
+                </button>
+              )}
             </div>
             <div className={`input-group ${styles.search}`}>
               <Search size={16} aria-hidden />
@@ -415,11 +427,17 @@ export default function MapPage() {
           <EmptyState
             icon={PencilRuler}
             title={`O mapa do ${map.data.warehouse.name} ainda está em branco`}
-            description="Desenhe a planta: adicione os blocos de posições (linhas × colunas), etiquetas, corredores e ícones, do jeito que está no galpão."
+            description={
+              isAdmin
+                ? 'Desenhe a planta: adicione os blocos de posições (linhas × colunas), etiquetas, corredores e ícones, do jeito que está no galpão.'
+                : 'Um administrador precisa desenhar a planta deste galpão.'
+            }
             action={
-              <button type="button" className="btn btn-primary" onClick={startEditing}>
-                <PencilRuler size={16} /> Desenhar a planta
-              </button>
+              isAdmin && (
+                <button type="button" className="btn btn-primary" onClick={startEditing}>
+                  <PencilRuler size={16} /> Desenhar a planta
+                </button>
+              )
             }
           />
         </div>

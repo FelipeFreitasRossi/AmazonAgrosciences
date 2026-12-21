@@ -3,7 +3,6 @@ import type { CSSProperties, FormEvent } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Info, MoveRight, Pencil, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useFetch } from '@/hooks/useFetch.ts';
-import { useResponsible } from '@/hooks/useResponsible.ts';
 import { ApiError } from '@/services/api.ts';
 import { containerService, movementService } from '@/services/inventoryService.ts';
 import type { Container } from '@/types/inventory.ts';
@@ -150,46 +149,20 @@ function Details({ container }: { container: Container }) {
   );
 }
 
-function ResponsibleField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
-  return (
-    <div className="field">
-      <label className="label" htmlFor="op-responsible">
-        Responsável
-      </label>
-      <input
-        id="op-responsible"
-        className="input"
-        placeholder="Seu nome"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
-      />
-      {error && <span className="field-error">{error}</span>}
-    </div>
-  );
-}
-
 interface ActionProps {
   container: Container;
   onDone: (container: Container, message: string) => void;
 }
 
 function useAction() {
-  const [responsible, remember] = useResponsible();
-  const [performedBy, setPerformedBy] = useState(responsible);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function run<T>(action: () => Promise<T>): Promise<T | null> {
-    if (performedBy.trim().length < 2) {
-      setError('Informe o nome do responsável.');
-      return null;
-    }
     setSaving(true);
     setError(null);
     try {
       const result = await action();
-      remember(performedBy);
       return result;
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível concluir a operação.');
@@ -199,7 +172,7 @@ function useAction() {
     }
   }
 
-  return { performedBy: performedBy.trim(), setPerformedBy, rawPerformedBy: performedBy, error, setError, saving, run };
+  return { error, setError, saving, run };
 }
 
 function VolumeForm({ mode, container, onDone }: ActionProps & { mode: 'entry' | 'withdraw' }) {
@@ -218,7 +191,7 @@ function VolumeForm({ mode, container, onDone }: ActionProps & { mode: 'entry' |
         mode === 'entry' ? `Cabem no máximo ${formatLiters(limit)}.` : `Disponível no recipiente: ${formatLiters(limit)}.`,
       );
     }
-    const payload = { volume_l: value, performed_by: action.performedBy, notes: notes.trim() || null };
+    const payload = { volume_l: value, notes: notes.trim() || null };
     const result = await action.run(() =>
       mode === 'entry' ? containerService.entry(container.id, payload) : containerService.withdraw(container.id, payload),
     );
@@ -273,7 +246,6 @@ function VolumeForm({ mode, container, onDone }: ActionProps & { mode: 'entry' |
           onChange={(e) => setNotes(e.target.value)}
         />
       </div>
-      <ResponsibleField value={action.rawPerformedBy} onChange={action.setPerformedBy} />
       <button type="submit" className={`btn ${mode === 'entry' ? 'btn-primary' : 'btn-danger'} btn-block`} disabled={action.saving || limit <= 0}>
         {action.saving && <span className="spinner" aria-hidden />}
         {limit <= 0
@@ -300,7 +272,6 @@ function MoveForm({ container, onDone }: ActionProps) {
         sector_id: target.sectorId,
         row: target.row,
         col: target.col,
-        performed_by: action.performedBy,
       }),
     );
     if (result) onDone(result, `${container.code} transferido para ${result.location_code}.`);
@@ -318,7 +289,6 @@ function MoveForm({ container, onDone }: ActionProps) {
         initialWarehouseId={container.warehouse_id ?? undefined}
         currentContainerId={container.id}
       />
-      <ResponsibleField value={action.rawPerformedBy} onChange={action.setPerformedBy} />
       <button type="submit" className="btn btn-primary btn-block" disabled={action.saving}>
         {action.saving && <span className="spinner" aria-hidden />}
         Confirmar transferência
@@ -392,7 +362,7 @@ function RemoveForm({ container, onDone }: ActionProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const result = await action.run(() =>
-      containerService.remove(container.id, { performed_by: action.performedBy, notes: notes.trim() || null }),
+      containerService.remove(container.id, { notes: notes.trim() || null }),
     );
     if (result) onDone(result, `${container.code} removido de ${container.location_code}. A posição está livre.`);
   }
@@ -410,7 +380,6 @@ function RemoveForm({ container, onDone }: ActionProps) {
         </label>
         <input id="r-notes" className="input" placeholder="Ex.: IBC vazio devolvido ao fornecedor" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
-      <ResponsibleField value={action.rawPerformedBy} onChange={action.setPerformedBy} />
       <button type="submit" className="btn btn-danger btn-block" disabled={action.saving}>
         {action.saving && <span className="spinner" aria-hidden />}
         Remover recipiente

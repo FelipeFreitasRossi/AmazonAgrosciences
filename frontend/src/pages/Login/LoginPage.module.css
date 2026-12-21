@@ -1,0 +1,287 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(380px, 1.05fr) 1fr;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+/* ---------- Lado da marca ---------- */
+.brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 48px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(90% 60% at 0% 0%, rgba(63, 191, 134, 0.22), transparent 60%),
+    radial-gradient(70% 50% at 100% 100%, rgba(212, 160, 23, 0.16), transparent 60%),
+    linear-gradient(160deg, #0f3d2e, #0a2a1f 70%);
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+
+.brandTop,
+.brandBody,
+.brandFoot {
+  position: relative;
+  z-index: 1;
+}
+
+.brandTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brandTop strong {
+  display: block;
+  font-size: 16px;
+}
+
+.brandTop span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(140deg, rgba(63, 191, 134, 0.35), rgba(63, 191, 134, 0.12));
+  border: 1px solid rgba(63, 191, 134, 0.4);
+  color: var(--color-brand-400);
+}
+
+.brandBody {
+  max-width: 520px;
+  animation: page-enter 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.brandBody h1 {
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.8px;
+}
+
+.brandBody > p {
+  margin-top: 12px;
+  max-width: 440px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Miniatura do quadro */
+.board {
+  position: relative;
+  margin: 28px 0 26px;
+  padding: 18px 18px 30px;
+  border: 8px solid #c8cecb;
+  border-radius: 8px;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.8) 52%, transparent 64%), #fbfcfb;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+  transform: perspective(900px) rotateX(8deg) rotateY(-6deg);
+  max-width: 420px;
+}
+
+.boardGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 2px;
+  width: 72%;
+  background: #262a28;
+}
+
+.boardCell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #fbfcfb;
+}
+
+.boardAisle {
+  position: absolute;
+  top: 18px;
+  right: 18%;
+  width: 12px;
+  height: calc(100% - 36px);
+  background: repeating-linear-gradient(180deg, #f2c230 0 6px, transparent 6px 12px);
+}
+
+.boardLabel {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border: 1px solid #d9d3c1;
+  background: #fffdf5;
+  color: #1d1f1e;
+  font-family: 'Rockwell', 'Courier New', serif;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.features li > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-brand-400);
+}
+
+.brandFoot {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Lado do formulário ---------- */
+.formSide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+
+.themeCorner {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.themeCorner :global(button) {
+  color: var(--color-text-muted);
+}
+
+.themeCorner :global(button):hover {
+  background: var(--color-surface-muted);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 400px;
+  animation: page-enter 500ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.cardHead h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.cardHead p {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+.card :global(.input) {
+  height: 48px;
+  font-size: 15px;
+}
+
+.eye {
+  position: absolute;
+  right: 6px;
+}
+
+.submit {
+  height: 50px;
+  font-size: 15.5px;
+}
+
+.slow {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+  animation: fade-up 240ms ease both;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* ---------- Tablet e celular: marca vira um cabeçalho ---------- */
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .brand {
+    gap: 18px;
+    padding: 22px 22px 26px;
+  }
+
+  .board,
+  .features,
+  .brandFoot {
+    display: none;
+  }
+
+  .brandBody h1 {
+    font-size: 26px;
+  }
+
+  .brandBody > p {
+    font-size: 14.5px;
+  }
+
+  .formSide {
+    place-items: start center;
+    padding: 28px 20px 40px;
+  }
+
+  .themeCorner {
+    top: auto;
+    bottom: 16px;
+  }
+}

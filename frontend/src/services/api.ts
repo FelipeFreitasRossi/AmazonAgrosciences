@@ -1,10 +1,24 @@
 /**
- * Cliente HTTP central da aplicação. Todos os serviços passam por aqui,
- * o que facilita adicionar o token de autenticação na próxima etapa.
+ * Cliente HTTP central da aplicação. Todos os serviços passam por aqui:
+ * ele envia o token da sessão e avisa o AuthContext quando a sessão expira (401).
  */
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '/api/v1').replace(/\/+$/, '');
-const DEFAULT_TIMEOUT_MS = 10_000;
+// Folga para a hospedagem gratuita, que pode levar alguns segundos para responder
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+/** Chamado pelo AuthContext ao entrar/sair. */
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+/** Função chamada quando o servidor recusa a sessão (expirada ou inválida). */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -55,6 +69,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const finalHeaders = new Headers(headers);
   finalHeaders.set('Accept', 'application/json');
   if (body !== undefined) finalHeaders.set('Content-Type', 'application/json');
+  if (authToken) finalHeaders.set('Authorization', `Bearer ${authToken}`);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -67,6 +82,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const text = await response.text();
     const data = text ? parseJson(text) : null;
 
+    if (response.status === 401 && authToken) onUnauthorized?.();
     if (!response.ok) {
       throw new ApiError(extractMessage(data) ?? `Erro ${response.status} ao acessar a API.`, response.status, data);
     }
@@ -83,7 +99,35 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 }
 
+/** Baixa um arquivo (ex.: planilha Excel) usando a sessão atual. */
+async function download(path: string, fallbackName: string): Promise<void> {
+  const headers = new Headers();
+  if (authToken) headers.set('Authorization', `Bearer ${authToken}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { headers });
+  } catch {
+    throw new ApiError('Não foi possível conectar ao servidor.', 0);
+  }
+  if (response.status === 401 && authToken) onUnauthorized?.();
+  if (!response.ok) {
+    const text = await response.text();
+    throw new ApiError(extractMessage(text ? parseJson(text) : null) ?? 'Não foi possível gerar o arquivo.', response.status);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 export const api = {
+  download,
   get: <T>(path: string, options?: RequestOptions) => request<T>(path, { ...options, method: 'GET' }),
   post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>(path, { ...options, method: 'POST', body }),

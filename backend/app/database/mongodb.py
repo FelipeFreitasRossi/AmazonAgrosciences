@@ -35,18 +35,26 @@ async def initialize_database() -> None:
     await ensure_indexes(mongodb.db)
     await seed_container_types(mongodb.db)
     await seed_default_plant(mongodb.db)
+    from app.services.user_service import ensure_initial_users
+
+    await ensure_initial_users(mongodb.db)
     mongodb.initialized = True
     logger.info("Índices do MongoDB verificados.")
 
 
 async def connect_to_mongo() -> None:
     settings = get_settings()
-    mongodb.client = AsyncMongoClient(
-        settings.MONGODB_URI,
-        serverSelectionTimeoutMS=settings.MONGODB_TIMEOUT_MS,
-        appname="amazon-agrosciences-api",
-        tz_aware=True,
-    )
+    try:
+        mongodb.client = AsyncMongoClient(
+            settings.MONGODB_URI,
+            serverSelectionTimeoutMS=settings.MONGODB_TIMEOUT_MS,
+            appname="amazon-agrosciences-api",
+            tz_aware=True,
+        )
+    except PyMongoError as exc:
+        # Ex.: MONGODB_URI com <db_password> ou endereço digitado errado
+        logger.error("MONGODB_URI inválida: %s", exc)
+        return
     mongodb.db = mongodb.client[settings.MONGODB_DB_NAME]
 
     try:

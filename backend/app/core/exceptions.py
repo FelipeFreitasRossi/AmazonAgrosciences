@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
+from pymongo.errors import OperationFailure, PyMongoError
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +47,14 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={"detail": "Dados inválidos.", "errors": jsonable_encoder(exc.errors())},
         )
 
-    @app.exception_handler(ServerSelectionTimeoutError)
-    @app.exception_handler(ConnectionFailure)
+    @app.exception_handler(PyMongoError)
     async def database_unavailable_handler(_: Request, exc: Exception) -> JSONResponse:
-        logger.error("MongoDB indisponível: %s", exc)
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"detail": "Não foi possível conectar ao banco de dados."},
-        )
+        logger.error("Erro no MongoDB: %s", exc)
+        if isinstance(exc, OperationFailure) and exc.code in (8000, 18):
+            detail = "O banco recusou o acesso: confira o usuário e a senha em MONGODB_URI."
+        else:
+            detail = "Não foi possível conectar ao banco de dados."
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": detail})
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:

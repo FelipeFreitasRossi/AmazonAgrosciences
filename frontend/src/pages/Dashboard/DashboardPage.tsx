@@ -17,10 +17,12 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import CountUp from '@/components/effects/CountUp.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
+import ExportButton from '@/components/ui/ExportButton.tsx';
 import HelpPanel from '@/components/ui/HelpPanel.tsx';
 import InfoTip from '@/components/ui/InfoTip.tsx';
 import PageHeader from '@/components/ui/PageHeader.tsx';
 import { useFetch } from '@/hooks/useFetch.ts';
+import { reportService } from '@/services/authService.ts';
 import { dashboardService } from '@/services/inventoryService.ts';
 import { MOVEMENT_META, formatDate, formatLiters, formatNumber, formatPercent, formatRelative } from '@/utils/format.ts';
 import GettingStarted from './GettingStarted.tsx';
@@ -67,6 +69,7 @@ export default function DashboardPage() {
 
   const actions = (
     <>
+      <ExportButton onExport={reportService.stock} label="Relatório" successMessage="Estoque por produto e por recipiente." variant="ghost" />
       <button type="button" className="btn btn-secondary" onClick={() => navigate('/produtos?novo=1')}>
         <Plus size={17} /> Novo produto
       </button>

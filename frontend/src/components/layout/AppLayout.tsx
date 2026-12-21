@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
-import { ArrowLeftRight, BookOpen, LayoutDashboard, Leaf, Map, Package, Warehouse } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { ArrowLeftRight, BookOpen, LayoutDashboard, Leaf, LogOut, Map, Package, Users, Warehouse } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import ScrollIndicators, { useScrollReveal } from '@/components/effects/ScrollEffects.tsx';
 import Glossary from '@/components/ui/Glossary.tsx';
 import Modal from '@/components/ui/Modal.tsx';
+import { useAuth } from '@/contexts/AuthContext.tsx';
+import { Avatar, ROLE_LABEL } from '@/pages/Users/UsersPage.tsx';
 import { useHealthCheck } from '@/hooks/useHealthCheck.ts';
 import ThemeToggle from './ThemeToggle.tsx';
 import styles from './AppLayout.module.css';
@@ -15,6 +17,7 @@ interface NavItem {
   short: string;
   description: string;
   icon: LucideIcon;
+  adminOnly?: boolean;
 }
 
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
@@ -40,6 +43,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/produtos', label: 'Produtos', short: 'Produtos', description: 'Fertilizantes e características', icon: Package },
       { to: '/galpoes', label: 'Galpões', short: 'Galpões', description: 'Galpões, setores e posições', icon: Warehouse },
+      { to: '/usuarios', label: 'Usuários', short: 'Usuários', description: 'Acessos e perfis', icon: Users, adminOnly: true },
     ],
   },
 ];
@@ -73,6 +77,9 @@ function SystemStatus({ compact = false }: { compact?: boolean }) {
 
 export default function AppLayout() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const { user, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   useScrollReveal(mainRef);
@@ -100,7 +107,7 @@ export default function AppLayout() {
           {NAV_GROUPS.map((group) => (
             <div key={group.title} className={styles.navGroup}>
               <span className={styles.groupTitle}>{group.title}</span>
-              {group.items.map(({ to, label, description, icon: Icon }) => (
+              {group.items.filter((item) => isAdmin || !item.adminOnly).map(({ to, label, description, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -120,6 +127,18 @@ export default function AppLayout() {
         </nav>
 
         <div className={styles.sidebarFooter}>
+          {user && (
+            <div className={styles.userCard}>
+              <Avatar name={user.name} size={36} />
+              <div className={styles.userText}>
+                <strong title={user.email}>{user.name}</strong>
+                <span>{ROLE_LABEL[user.role]}</span>
+              </div>
+              <button type="button" className={styles.logout} onClick={() => logout()} title="Sair do sistema" aria-label="Sair">
+                <LogOut size={17} />
+              </button>
+            </div>
+          )}
           <button type="button" className={styles.helpButton} onClick={() => setGlossaryOpen(true)} title="Glossário e ajuda">
             <BookOpen size={18} aria-hidden />
             <span className={styles.navText}>
@@ -151,9 +170,11 @@ export default function AppLayout() {
           <div className={styles.mobileActions}>
             <SystemStatus compact />
             <ThemeToggle variant="cycle" />
-            <button type="button" className={styles.mobileHelp} onClick={() => setGlossaryOpen(true)} aria-label="Glossário e ajuda">
-              <BookOpen size={19} />
-            </button>
+            {user && (
+              <button type="button" className={styles.mobileHelp} onClick={() => setAccountOpen(true)} aria-label="Minha conta e ajuda">
+                <Avatar name={user.name} size={30} />
+              </button>
+            )}
           </div>
         </header>
 
@@ -180,6 +201,48 @@ export default function AppLayout() {
           </NavLink>
         ))}
       </nav>
+
+      <Modal open={accountOpen} onClose={() => setAccountOpen(false)} title="Minha conta" size="sm">
+        {user && (
+          <div className={styles.accountSheet}>
+            <div className={styles.accountHead}>
+              <Avatar name={user.name} size={48} />
+              <div>
+                <strong>{user.name}</strong>
+                <span>{user.email}</span>
+                <span className="badge badge-info" style={{ marginTop: 4, alignSelf: 'flex-start' }}>
+                  {ROLE_LABEL[user.role]}
+                </span>
+              </div>
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-block"
+                onClick={() => {
+                  setAccountOpen(false);
+                  navigate('/usuarios');
+                }}
+              >
+                <Users size={16} /> Usuários e acessos
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              onClick={() => {
+                setAccountOpen(false);
+                setGlossaryOpen(true);
+              }}
+            >
+              <BookOpen size={16} /> Glossário e ajuda
+            </button>
+            <button type="button" className="btn btn-danger btn-block" onClick={() => logout()}>
+              <LogOut size={16} /> Sair do sistema
+            </button>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={glossaryOpen}

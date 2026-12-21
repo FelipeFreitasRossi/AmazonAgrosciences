@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query, status
 from pymongo.asynchronous.database import AsyncDatabase
 
+from app.core.deps import require_admin
 from app.database import get_database
 from app.schemas.product import DeleteResult, ProductCreate, ProductOut, ProductUpdate
 from app.services import product_service
@@ -38,11 +39,11 @@ async def update_product(product_id: str, data: ProductUpdate, db: AsyncDatabase
     return await product_service.update_product(db, product_id, data)
 
 
-@router.delete("/{product_id}", response_model=DeleteResult)
+@router.delete("/{product_id}", response_model=DeleteResult, dependencies=[Depends(require_admin)])
 async def delete_product(product_id: str, db: AsyncDatabase = Depends(get_database)):
     return await product_service.delete_product(db, product_id)
 
 
-@router.post("/{product_id}/restore", response_model=ProductOut)
+@router.post("/{product_id}/restore", response_model=ProductOut, dependencies=[Depends(require_admin)])
 async def restore_product(product_id: str, db: AsyncDatabase = Depends(get_database)):
     return await product_service.restore_product(db, product_id)

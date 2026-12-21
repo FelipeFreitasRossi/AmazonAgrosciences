@@ -39,6 +39,8 @@ async def ensure_indexes(db: AsyncDatabase) -> None:
         name="unique_active_position",
     )
 
+    await db[col.USERS].create_index("email", unique=True)
+
     await db[col.MOVEMENTS].create_index([("created_at", DESCENDING)])
     await db[col.MOVEMENTS].create_index("container_id")
     await db[col.MOVEMENTS].create_index("product_id")
